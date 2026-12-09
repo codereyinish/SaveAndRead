@@ -4,15 +4,18 @@
   <meta charset="utf-8">
   <title>Choose playlists · SaveAndRead</title>
   <style>
-    body { max-width: 640px; margin: 40px auto; padding: 0 16px; font: 15px system-ui, sans-serif; color: #1a1a1a; }
+    body { max-width: 760px; margin: 40px auto; padding: 0 16px; font: 15px system-ui, sans-serif; color: #1a1a1a; }
     h1 { font-size: 20px; margin: 0 0 16px; }
     .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
     #filter { flex: 1; padding: 6px 8px; font: inherit; }
     button { padding: 6px 12px; font: inherit; cursor: pointer; }
     #list { border-top: 1px solid #ddd; }
     label { display: flex; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid #eee; cursor: pointer; }
+    .thumb { width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #eee; }
     .name { flex: 1; }
     .count { color: #666; font-variant-numeric: tabular-nums; }
+    .open { color: #444; font-size: 13px; text-decoration: none; }
+    .open:hover { text-decoration: underline; }
     .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
     #summary { color: #444; }
   </style>

@@ -52,7 +52,7 @@ async function findPlaylists() {
     const id = new URL(a.href).searchParams.get("list");
     if (found.has(id)) continue;
     const tile = a.closest("yt-lockup-view-model, ytd-rich-item-renderer, ytd-grid-playlist-renderer");
-    found.set(id, { id, name: tileName(tile, a), count: tileCount(tile) });
+    found.set(id, { id, name: tileName(tile, a), count: tileCount(tile), thumb: tileThumb(tile) });
   }
   const playlists = [...found.values()];
   strip.textContent = `SaveAndRead: found ${playlists.length} playlists — opening the chooser…`;
@@ -67,6 +67,12 @@ function tileName(tile, link) {
   const skip = /^(\d[\d,]*\s+videos?|private|public|unlisted|playlist|view full playlist|updated .*|\d+:\d+)$/i;
   const lines = (tile?.innerText || link.innerText).split("\n").map((l) => l.trim());
   return lines.find((l) => l && !skip.test(l)) || "Untitled playlist";
+}
+
+// The tile's cover image; empty if YouTube hadn't loaded it yet.
+function tileThumb(tile) {
+  const src = tile?.querySelector("img")?.src || "";
+  return src.startsWith("http") ? src : "";
 }
 
 // "1,021 videos" → 1021; null when the tile shows no count.

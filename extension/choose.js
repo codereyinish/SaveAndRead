@@ -18,6 +18,11 @@ for (const p of playlists) {
   box.checked = ticked.has(p.id);
   box.addEventListener("change", update);
 
+  const thumb = document.createElement("img");
+  thumb.className = "thumb";
+  thumb.alt = "";
+  if (p.thumb) thumb.src = p.thumb;
+
   const name = document.createElement("span");
   name.className = "name";
   name.textContent = p.name;
@@ -26,7 +31,14 @@ for (const p of playlists) {
   count.className = "count";
   count.textContent = p.count === null ? "" : `${p.count.toLocaleString()} ${p.count === 1 ? "video" : "videos"}`;
 
-  row.append(box, name, count);
+  // Opens the playlist on YouTube in a new tab, to see what's inside.
+  const open = document.createElement("a");
+  open.className = "open";
+  open.href = `https://www.youtube.com/playlist?list=${p.id}`;
+  open.target = "_blank";
+  open.textContent = "Open ↗";
+
+  row.append(box, thumb, name, count, open);
   list.append(row);
 }
 
