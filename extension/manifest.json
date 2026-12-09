@@ -1,15 +1,19 @@
 {
   "manifest_version": 3,
   "name": "SaveAndRead",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Collects what you save on YouTube and LinkedIn so you can learn from it.",
+  "action": {
+    "default_title": "SaveAndRead",
+    "default_popup": "popup.html"
+  },
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/*", "https://www.linkedin.com/*"],
-      "js": ["content.js"]
+      "matches": ["https://www.youtube.com/playlist?list=WL*"],
+      "js": ["youtube.js"]
     }
   ]
 }
