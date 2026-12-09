@@ -55,7 +55,7 @@ async function findPlaylists() {
     found.set(id, { id, name: tileName(tile, a), count: tileCount(tile), thumb: tileThumb(tile) });
   }
   const playlists = [...found.values()];
-  strip.textContent = `SaveAndRead: found ${playlists.length} playlists — opening the chooser…`;
+  strip.textContent = `SaveAndRead: found ${playlists.length} playlists — click the SaveAndRead icon to choose. Closing…`;
   chrome.runtime.sendMessage({ type: "playlists-found", playlists });
 }
 
@@ -69,8 +69,13 @@ function tileName(tile, link) {
   return lines.find((l) => l && !skip.test(l)) || "Untitled playlist";
 }
 
-// The tile's cover image; empty if YouTube hadn't loaded it yet.
+// The tile's cover. YouTube only loads a cover once its tile scrolls into
+// view, so build it from the playlist's first video instead: the tile links
+// to watch?v=ID, and every video's thumbnail lives at a fixed address.
 function tileThumb(tile) {
+  const first = tile?.querySelector('a[href*="/watch?v="]');
+  const id = first && new URL(first.href).searchParams.get("v");
+  if (id) return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
   const src = tile?.querySelector("img")?.src || "";
   return src.startsWith("http") ? src : "";
 }

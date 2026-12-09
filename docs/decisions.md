@@ -18,11 +18,13 @@ How do we get the saves?
     │   ├── ❌ open each video — one page load per video, looks like a bot
     │   ├── ✅ one playlist page at a time, same scroll-and-read
     │   ├── ❌ import all playlists blindly — 223 playlists, mostly gym and recipes
-    │   ├── ✅ "This playlist" + "Choose playlists" (checklist page, ticks remembered)
-    │   ├── ✅ chooser shows covers, and ▸ expands a playlist's videos in place
-    │   │      ❌ open each playlist in a tab to check it — leaves the page
-    │   │      trade-off: needs youtube.com access so the page can load a
-    │   │      playlist's HTML in the background; peek shows the first ~100 videos
+    │   ├── ✅ "This playlist" + a playlist checklist (ticks remembered)
+    │   │   ├── ❌ checklist on its own page — one more place to go
+    │   │   └── ✅ checklist inside the popup, scrollable, with covers
+    │   ├── ✅ covers built from each playlist's first video — YouTube only loads
+    │   │      tile images as they scroll into view, so many came back blank
+    │   ├── ❌ expand a playlist to peek at its videos — cramped in a popup, and
+    │   │      needs youtube.com access; cover + name is enough to recognise one
     │   ├── ✅ Stop button; closing the import tab also stops it
     │   ├── ✅ a video in several playlists = one save listing every playlist name
     │   ├── ✅ Shorts recorded too, tagged type: "short"
@@ -34,8 +36,6 @@ How do we get the saves?
 How much access does the extension get?
 ├── ✅ content scripts only on YouTube playlist pages and your Playlists page;
 │      saves files like a download link, so no "downloads" permission
-├── ✅ youtube.com access for the chooser's peek — the page fetches only
-│      playlist pages, but Chrome shows it as access to all of youtube.com
 └── ✅ "storage" — keeps saves (and later, vectors) inside the extension
 
 What does the user get?

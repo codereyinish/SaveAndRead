@@ -73,8 +73,9 @@ only the newest items and stops at the first one it already has.
    - **YouTube Watch Later** — opens Watch Later, scrolls through it, and
      downloads `saves.json`.
    - **This playlist** — imports the playlist open in the current tab.
-   - **Choose playlists** — lists all your playlists on a page with
-     checkboxes; tick the ones you want and import them one by one. Your
+   - **Your playlists** — a scrollable list of every playlist with its cover
+     and a checkbox. **↻ Refresh** reads them from your Playlists page; tick
+     the ones you want and **Import selected** imports them one by one. Your
      ticks are remembered.
    - **Stop import** — ends a running import; what was imported is kept.
 

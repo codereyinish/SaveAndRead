@@ -21,8 +21,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
   }
 
-  // "Choose playlists": first open your Playlists page to list them.
-  if (message.type === "start-choose-playlists") {
+  // "↻ Refresh" in the popup: open your Playlists page to list them.
+  if (message.type === "refresh-playlists") {
     chrome.tabs.create({ url: PLAYLISTS_URL }, (tab) => {
       setImport({ tabId: tab.id });
     });
@@ -52,12 +52,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true; // keeps the reply channel open until getImport finishes
   }
 
-  // The list of playlists goes to the chooser page; the Playlists tab closes.
+  // The list of playlists is stored for the popup; the Playlists tab closes.
   if (message.type === "playlists-found") {
     chrome.storage.local.set({ playlists: message.playlists }).then(async () => {
       await setImport({});
-      chrome.tabs.remove(sender.tab.id).catch(() => {});
-      chrome.tabs.create({ url: chrome.runtime.getURL("choose.html") });
+      setTimeout(() => chrome.tabs.remove(sender.tab.id).catch(() => {}), DONE_PAUSE_MS);
     });
   }
 
