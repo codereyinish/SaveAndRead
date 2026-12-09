@@ -4,6 +4,7 @@
   "version": "0.2.0",
   "description": "Collects what you save on YouTube and LinkedIn so you can learn from it.",
   "permissions": ["storage"],
+  "host_permissions": ["https://www.youtube.com/*"],
   "action": {
     "default_title": "SaveAndRead",
     "default_popup": "popup.html"

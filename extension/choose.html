@@ -16,6 +16,13 @@
     .count { color: #666; font-variant-numeric: tabular-nums; }
     .open { color: #444; font-size: 13px; text-decoration: none; }
     .open:hover { text-decoration: underline; }
+    .toggle { padding: 2px 8px; }
+    .peek { max-height: 280px; overflow-y: auto; margin: 0 0 8px 34px; padding: 4px 0; border-bottom: 1px solid #eee; color: #444; }
+    .item { display: flex; gap: 10px; align-items: center; padding: 4px; color: inherit; text-decoration: none; }
+    .item:hover { background: #f5f5f5; }
+    .item img { width: 72px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 3px; background: #eee; }
+    .item .title { flex: 1; font-size: 14px; }
+    .item .length { color: #666; font-size: 13px; font-variant-numeric: tabular-nums; }
     .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
     #summary { color: #444; }
   </style>

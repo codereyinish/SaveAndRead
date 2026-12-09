@@ -21,6 +21,7 @@ for (const p of playlists) {
   const thumb = document.createElement("img");
   thumb.className = "thumb";
   thumb.alt = "";
+  thumb.loading = "lazy"; // only load covers as you scroll to them
   if (p.thumb) thumb.src = p.thumb;
 
   const name = document.createElement("span");
@@ -38,8 +39,95 @@ for (const p of playlists) {
   open.target = "_blank";
   open.textContent = "Open ↗";
 
-  row.append(box, thumb, name, count, open);
-  list.append(row);
+  // ▸ shows the playlist's videos in a scrollable panel under the row.
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "toggle";
+  toggle.textContent = "▸";
+
+  const peek = document.createElement("div");
+  peek.className = "peek";
+  peek.hidden = true;
+
+  toggle.addEventListener("click", () => {
+    peek.hidden = !peek.hidden;
+    toggle.textContent = peek.hidden ? "▸" : "▾";
+    if (!peek.hidden && !peek.dataset.loaded) fillPeek(peek, p.id);
+  });
+
+  row.append(box, thumb, name, count, open, toggle);
+  list.append(row, peek);
+}
+
+async function fillPeek(peek, id) {
+  peek.dataset.loaded = "yes";
+  peek.textContent = "Loading…";
+  try {
+    const videos = await fetchPlaylistVideos(id);
+    peek.textContent = videos.length ? "" : "No videos found. Use Open ↗ to see this playlist on YouTube.";
+    for (const v of videos) {
+      const item = document.createElement("a");
+      item.className = "item";
+      item.href = v.url;
+      item.target = "_blank";
+
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = "";
+      if (v.thumb) img.src = v.thumb;
+
+      const title = document.createElement("span");
+      title.className = "title";
+      title.textContent = v.title;
+
+      const length = document.createElement("span");
+      length.className = "length";
+      length.textContent = v.length;
+
+      item.append(img, title, length);
+      peek.append(item);
+    }
+  } catch {
+    delete peek.dataset.loaded; // let the next click try again
+    peek.textContent = "Couldn't load this playlist. Use Open ↗ instead.";
+  }
+}
+
+// Downloads the playlist page's HTML (without showing it) and reads the
+// video list YouTube embeds in it. That holds the first ~100 videos —
+// enough for a peek; the import itself still scrolls to get them all.
+async function fetchPlaylistVideos(id) {
+  const html = await (await fetch(`https://www.youtube.com/playlist?list=${id}`, { credentials: "include" })).text();
+  const json = html.match(/var ytInitialData = (\{.*?\});<\/script>/s)?.[1];
+  if (!json) throw new Error("no ytInitialData");
+
+  const videos = [];
+  (function walk(node) {
+    if (!node || typeof node !== "object") return;
+    const v = node.playlistVideoRenderer;
+    if (v?.videoId) {
+      videos.push({
+        title: v.title?.runs?.[0]?.text || v.title?.simpleText || "",
+        length: v.lengthText?.simpleText || "",
+        thumb: v.thumbnail?.thumbnails?.at(-1)?.url || "",
+        url: `https://www.youtube.com/watch?v=${v.videoId}`,
+      });
+      return;
+    }
+    const s = node.shortsLockupViewModel;
+    const shortId = s?.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId;
+    if (shortId) {
+      videos.push({
+        title: s.overlayMetadata?.primaryText?.content || "",
+        length: "Short",
+        thumb: s.thumbnail?.sources?.[0]?.url || "",
+        url: `https://www.youtube.com/shorts/${shortId}`,
+      });
+      return;
+    }
+    for (const key in node) walk(node[key]);
+  })(JSON.parse(json));
+  return videos;
 }
 
 const boxes = () => [...list.querySelectorAll("input")];
@@ -54,7 +142,13 @@ function update() {
 
 filter.addEventListener("input", () => {
   const text = filter.value.toLowerCase();
-  for (const row of list.children) row.hidden = !row.dataset.name.includes(text);
+  for (const row of list.querySelectorAll("label")) {
+    row.hidden = !row.dataset.name.includes(text);
+    if (row.hidden) {
+      row.nextElementSibling.hidden = true; // fold its open peek away too
+      row.querySelector(".toggle").textContent = "▸";
+    }
+  }
 });
 
 // Select all / none act on the rows the filter is showing.

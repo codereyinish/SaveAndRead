@@ -19,6 +19,10 @@ How do we get the saves?
     │   ├── ✅ one playlist page at a time, same scroll-and-read
     │   ├── ❌ import all playlists blindly — 223 playlists, mostly gym and recipes
     │   ├── ✅ "This playlist" + "Choose playlists" (checklist page, ticks remembered)
+    │   ├── ✅ chooser shows covers, and ▸ expands a playlist's videos in place
+    │   │      ❌ open each playlist in a tab to check it — leaves the page
+    │   │      trade-off: needs youtube.com access so the page can load a
+    │   │      playlist's HTML in the background; peek shows the first ~100 videos
     │   ├── ✅ Stop button; closing the import tab also stops it
     │   ├── ✅ a video in several playlists = one save listing every playlist name
     │   ├── ✅ Shorts recorded too, tagged type: "short"
@@ -28,8 +32,10 @@ How do we get the saves?
         └── ✅ you scroll, extension only reads — looks like normal browsing
 
 How much access does the extension get?
-├── ✅ the minimum: only YouTube playlist pages and your Playlists page; saves
-│      files like a download link, so no "downloads" permission
+├── ✅ content scripts only on YouTube playlist pages and your Playlists page;
+│      saves files like a download link, so no "downloads" permission
+├── ✅ youtube.com access for the chooser's peek — the page fetches only
+│      playlist pages, but Chrome shows it as access to all of youtube.com
 └── ✅ "storage" — keeps saves (and later, vectors) inside the extension
 
 What does the user get?
