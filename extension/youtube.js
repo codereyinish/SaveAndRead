@@ -26,7 +26,9 @@ async function importWatchLater() {
 
   const videos = readVideos();
   download(videos, "saves.json");
-  strip.textContent = `SaveAndRead: done — ${videos.length} videos saved to saves.json`;
+  chrome.runtime.sendMessage({ type: "store-saves", items: videos }, (reply) => {
+    strip.textContent = `SaveAndRead: done — ${videos.length} videos saved to saves.json and stored (${reply.total} saves in total)`;
+  });
 }
 
 // Each video in the list is a <ytd-playlist-video-renderer> element.
