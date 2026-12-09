@@ -1,6 +1,6 @@
 # Decisions
 
-✅ chosen · ❌ turned down — with the one-line reason.
+✅ chosen · ❌ turned down · ⏸ later, if needed — with the one-line reason.
 
 ```
 How do we get the saves?
@@ -31,6 +31,12 @@ How do we build the plan?
 │      burns free limits, breaks as the library grows
 └── ✅ two steps
     ├── 1. FIND matches by meaning → embedding model
+    │   ├── What text represents a save?
+    │   │   ├── ✅ title + channel — one save = one chunk, no splitting
+    │   │   └── ⏸ + description — Watch Later page doesn't show it; would come
+    │   │          from the YouTube Data API (~20 requests for 982 videos).
+    │   │          Noisy and long, so keep first sentences + chapter titles.
+    │   │          Added only if evaluation shows titles miss results
     │   ├── ❌ bge-small-en — English only (29 of 982 titles are Hindi/Nepali)
     │   ├── ❌ all-MiniLM — weaker at search
     │   ├── ⏸ EmbeddingGemma — more accurate but ~2× the size; backup if e5 misses
