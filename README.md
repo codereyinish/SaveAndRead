@@ -47,7 +47,8 @@ only the newest items and stops at the first one it already has.
 
 ## Privacy
 
-- The extension runs only on youtube.com and linkedin.com.
+- The extension runs only on your YouTube Watch Later page, and nowhere else
+  on YouTube.
 - It reads page content only — never cookies or passwords.
 - Everything stays on your machine.
 - The code is open, so you can check all of the above.
@@ -57,8 +58,8 @@ only the newest items and stops at the first one it already has.
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Extension skeleton | Done |
-| 2 | Import YouTube Watch Later to `saves.json` | Next |
-| 3 | Import LinkedIn saved posts to `saves.json` | |
+| 2 | Import YouTube Watch Later to `saves.json` | Done |
+| 3 | Import LinkedIn saved posts to `saves.json` | Next |
 | 4 | Build a study plan from `saves.json` and judge whether it is useful | |
 | 5 | Server, database and search by meaning | |
 | 6 | Capture new saves when you click Save | |
@@ -68,3 +69,5 @@ only the newest items and stops at the first one it already has.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose the `extension/` folder.
+3. Click the SaveAndRead icon and choose **YouTube Watch Later**. The extension
+   opens your Watch Later page, scrolls through it, and downloads `saves.json`.
