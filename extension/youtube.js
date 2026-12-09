@@ -45,8 +45,6 @@ async function findPlaylists() {
   const strip = showStrip("SaveAndRead: finding your playlists…");
   const selector = 'a[href*="/playlist?list="]';
   await scrollToEnd(selector, () => {});
-  strip.textContent = "SaveAndRead: loading playlist covers…";
-  await sweepDown();
 
   const found = new Map();
   for (const a of document.querySelectorAll(selector)) {
@@ -71,29 +69,15 @@ function tileName(tile, link) {
   return lines.find((l) => l && !skip.test(l)) || "Untitled playlist";
 }
 
-// The tile's cover image, loaded during sweepDown(). If it still isn't
-// there, build it from the playlist's first video: every video's thumbnail
-// lives at a fixed address.
+// The tile's cover. YouTube only loads a cover once its tile scrolls into
+// view, so build it from the playlist's first video instead: the tile links
+// to watch?v=ID, and every video's thumbnail lives at a fixed address.
 function tileThumb(tile) {
-  const src = tile?.querySelector("img")?.src || "";
-  if (src.startsWith("http")) return src;
   const first = tile?.querySelector('a[href*="/watch?v="]');
   const id = first && new URL(first.href).searchParams.get("v");
-  return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : "";
-}
-
-// YouTube only loads a tile's cover once the tile is on screen, and
-// scrollToEnd() jumps past most of them. So go back to the top and move
-// down one screen at a time, letting every tile come into view.
-async function sweepDown() {
-  window.scrollTo(0, 0);
-  await wait(500);
-  const atBottom = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 10;
-  while (!atBottom()) {
-    window.scrollBy(0, window.innerHeight * 0.9);
-    await wait(400);
-  }
-  await wait(500);
+  if (id) return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+  const src = tile?.querySelector("img")?.src || "";
+  return src.startsWith("http") ? src : "";
 }
 
 // "1,021 videos" → 1021; null when the tile shows no count.
