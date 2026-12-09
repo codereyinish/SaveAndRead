@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "SaveAndRead",
+  "version": "0.1.0",
+  "description": "Collects what you save on YouTube and LinkedIn so you can learn from it.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*", "https://www.linkedin.com/*"],
+      "js": ["content.js"]
+    }
+  ]
+}
