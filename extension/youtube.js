@@ -79,14 +79,18 @@ function readVideos(playlist) {
   return [...document.querySelectorAll("ytd-playlist-video-renderer")]
     .map((el) => {
       const link = el.querySelector("a#video-title");
-      const id = link ? new URL(link.href).searchParams.get("v") : null;
+      // Videos link to watch?v=ID; Shorts link to /shorts/ID.
+      const href = link ? new URL(link.href) : null;
+      const shortId = href?.pathname.match(/^\/shorts\/([\w-]+)/)?.[1];
+      const id = href?.searchParams.get("v") || shortId || null;
       return {
         source: "youtube",
+        type: shortId ? "short" : "video",
         id,
         title: link?.title || link?.textContent.trim() || "",
         channel: el.querySelector("ytd-channel-name")?.innerText.trim().split("\n")[0] || "",
         length: el.querySelector("ytd-thumbnail-overlay-time-status-renderer")?.textContent.match(/\d+(?::\d{2})+/)?.[0] || "",
-        url: `https://www.youtube.com/watch?v=${id}`,
+        url: shortId ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`,
         playlists: [playlist],
       };
     })

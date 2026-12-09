@@ -9,6 +9,11 @@ document.getElementById("all-playlists").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "start-all-playlists" });
 });
 
+document.getElementById("stop").addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "stop-import" });
+  document.getElementById("status").textContent = "Import stopped. Everything imported so far is kept.";
+});
+
 // Asks youtube.js in the current tab to import the playlist it is showing.
 // If the tab is not a playlist page, nothing answers and we say so.
 document.getElementById("this-playlist").addEventListener("click", async () => {

@@ -27,6 +27,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
   }
 
+  if (message.type === "stop-import") {
+    getImport().then((state) => {
+      setImport({});
+      if (state.tabId) chrome.tabs.remove(state.tabId).catch(() => {});
+    });
+  }
+
   if (message.type === "should-import") {
     getImport().then((state) => {
       const isImportTab = sender.tab?.id === state.tabId;
@@ -52,6 +59,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
+// Closing the import tab by hand also stops the import.
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  if ((await getImport()).tabId === tabId) setImport({});
+});
+
 // After a playlist is stored: in "All my playlists", go to the next one;
 // otherwise close the tab.
 async function finishPlaylist(tabId) {
@@ -61,7 +73,7 @@ async function finishPlaylist(tabId) {
     openNext(state);
   } else {
     if (state.tabId === tabId) await setImport({});
-    chrome.tabs.remove(tabId);
+    chrome.tabs.remove(tabId).catch(() => {}); // already closed if the import was stopped
   }
 }
 
