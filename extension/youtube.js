@@ -39,19 +39,40 @@ async function importPlaylist({ all, progress }) {
   });
 }
 
-// On youtube.com/feed/playlists: collect the link of every playlist.
+// On youtube.com/feed/playlists: collect every playlist's id, name and
+// video count, for the "Choose playlists" page. Nothing is imported here.
 async function findPlaylists() {
   const strip = showStrip("SaveAndRead: finding your playlists…");
   const selector = 'a[href*="/playlist?list="]';
   await scrollToEnd(selector, () => {});
 
-  const ids = new Set();
+  const found = new Map();
   for (const a of document.querySelectorAll(selector)) {
-    ids.add(new URL(a.href).searchParams.get("list"));
+    if (a.closest("ytd-guide-renderer, ytd-mini-guide-renderer")) continue; // skip the sidebar
+    const id = new URL(a.href).searchParams.get("list");
+    if (found.has(id)) continue;
+    const tile = a.closest("yt-lockup-view-model, ytd-rich-item-renderer, ytd-grid-playlist-renderer");
+    found.set(id, { id, name: tileName(tile, a), count: tileCount(tile) });
   }
-  const urls = [...ids].map((id) => `https://www.youtube.com/playlist?list=${id}`);
-  strip.textContent = `SaveAndRead: found ${urls.length} playlists — importing one by one…`;
-  chrome.runtime.sendMessage({ type: "playlists-found", urls });
+  const playlists = [...found.values()];
+  strip.textContent = `SaveAndRead: found ${playlists.length} playlists — opening the chooser…`;
+  chrome.runtime.sendMessage({ type: "playlists-found", playlists });
+}
+
+// The playlist's title: the tile's heading, else its first line of text
+// that isn't a count, a label or a button.
+function tileName(tile, link) {
+  const heading = tile?.querySelector("h3")?.innerText.trim();
+  if (heading) return heading;
+  const skip = /^(\d[\d,]*\s+videos?|private|public|unlisted|playlist|view full playlist|updated .*|\d+:\d+)$/i;
+  const lines = (tile?.innerText || link.innerText).split("\n").map((l) => l.trim());
+  return lines.find((l) => l && !skip.test(l)) || "Untitled playlist";
+}
+
+// "1,021 videos" → 1021; null when the tile shows no count.
+function tileCount(tile) {
+  const match = tile?.innerText.match(/([\d,]+)\s+videos?/i);
+  return match ? Number(match[1].replace(/,/g, "")) : null;
 }
 
 // YouTube adds more items each time you reach the bottom.

@@ -73,8 +73,10 @@ only the newest items and stops at the first one it already has.
    - **YouTube Watch Later** — opens Watch Later, scrolls through it, and
      downloads `saves.json`.
    - **This playlist** — imports the playlist open in the current tab.
-   - **All my playlists** — opens your Playlists page and imports every
-     playlist one by one.
+   - **Choose playlists** — lists all your playlists on a page with
+     checkboxes; tick the ones you want and import them one by one. Your
+     ticks are remembered.
+   - **Stop import** — ends a running import; what was imported is kept.
 
    Each import closes its tab when done. A video found in several playlists is
-   stored once, with every playlist name.
+   stored once, with every playlist name. Shorts are recorded too.

@@ -21,9 +21,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
   }
 
-  if (message.type === "start-all-playlists") {
+  // "Choose playlists": first open your Playlists page to list them.
+  if (message.type === "start-choose-playlists") {
     chrome.tabs.create({ url: PLAYLISTS_URL }, (tab) => {
-      setImport({ tabId: tab.id, all: true, urls: [], done: 0 });
+      setImport({ tabId: tab.id });
+    });
+  }
+
+  // Then import the ones you ticked, one by one, in a single tab.
+  if (message.type === "import-selected") {
+    const urls = message.ids.map((id) => `https://www.youtube.com/playlist?list=${id}`);
+    chrome.tabs.create({ url: urls[0] }, (tab) => {
+      setImport({ tabId: tab.id, all: true, urls, done: 0 });
     });
   }
 
@@ -43,10 +52,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true; // keeps the reply channel open until getImport finishes
   }
 
+  // The list of playlists goes to the chooser page; the Playlists tab closes.
   if (message.type === "playlists-found") {
-    getImport().then((state) => {
-      state.urls = message.urls;
-      openNext(state);
+    chrome.storage.local.set({ playlists: message.playlists }).then(async () => {
+      await setImport({});
+      chrome.tabs.remove(sender.tab.id).catch(() => {});
+      chrome.tabs.create({ url: chrome.runtime.getURL("choose.html") });
     });
   }
 

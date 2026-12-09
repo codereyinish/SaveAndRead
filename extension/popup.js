@@ -5,8 +5,8 @@ document.getElementById("youtube").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "start-youtube-import" });
 });
 
-document.getElementById("all-playlists").addEventListener("click", () => {
-  chrome.runtime.sendMessage({ type: "start-all-playlists" });
+document.getElementById("choose-playlists").addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "start-choose-playlists" });
 });
 
 document.getElementById("stop").addEventListener("click", () => {

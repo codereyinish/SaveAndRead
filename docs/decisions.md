@@ -17,9 +17,12 @@ How do we get the saves?
     ├── YouTube playlists (named playlists are often the best-curated saves)
     │   ├── ❌ open each video — one page load per video, looks like a bot
     │   ├── ✅ one playlist page at a time, same scroll-and-read
-    │   ├── ✅ two buttons: "This playlist" and "All my playlists"
+    │   ├── ❌ import all playlists blindly — 223 playlists, mostly gym and recipes
+    │   ├── ✅ "This playlist" + "Choose playlists" (checklist page, ticks remembered)
+    │   ├── ✅ Stop button; closing the import tab also stops it
     │   ├── ✅ a video in several playlists = one save listing every playlist name
-    │   └── ✅ "All" skips per-playlist downloads — one file each would flood Downloads
+    │   ├── ✅ Shorts recorded too, tagged type: "short"
+    │   └── ✅ multi-playlist imports skip per-playlist downloads — would flood Downloads
     └── LinkedIn saved posts
         ├── ❌ extension scrolls by itself — automation can get accounts restricted
         └── ✅ you scroll, extension only reads — looks like normal browsing
