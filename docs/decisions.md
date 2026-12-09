@@ -21,8 +21,10 @@ How do we get the saves?
     │   ├── ✅ "This playlist" + a playlist checklist (ticks remembered)
     │   │   ├── ❌ checklist on its own page — one more place to go
     │   │   └── ✅ checklist inside the popup, scrollable, with covers
-    │   ├── ✅ covers built from each playlist's first video — YouTube only loads
-    │   │      tile images as they scroll into view, so many came back blank
+    │   ├── Covers: YouTube loads a tile's image only once it's on screen
+    │   │   ├── ❌ build from the first video's link — many tiles have none
+    │   │   ├── ❌ sync the popup's scroll with the page — popup closes on any click
+    │   │   └── ✅ Refresh sweeps the page one screen at a time, then reads covers
     │   ├── ❌ expand a playlist to peek at its videos — cramped in a popup, and
     │   │      needs youtube.com access; cover + name is enough to recognise one
     │   ├── ✅ Stop button; closing the import tab also stops it
