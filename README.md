@@ -58,8 +58,8 @@ only the newest items and stops at the first one it already has.
 | # | Milestone | Status |
 |---|---|---|
 | 1 | Extension skeleton | Done |
-| 2 | Import YouTube Watch Later to `saves.json` | Next |
-| 3 | Import LinkedIn saved posts to `saves.json` | |
+| 2 | Import YouTube Watch Later to `saves.json` | Done |
+| 3 | Import LinkedIn saved posts to `saves.json` | Next |
 | 4 | Build a study plan from `saves.json` and judge whether it is useful | |
 | 5 | Server, database and search by meaning | |
 | 6 | Capture new saves when you click Save | |
