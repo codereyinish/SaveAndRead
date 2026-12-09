@@ -14,13 +14,20 @@ How do we get the saves?
     ├── YouTube Watch Later
     │   ├── ❌ read ytInitialData — holds only the first 100 videos
     │   └── ✅ scroll to the end, then read the page HTML — has all of them
+    ├── YouTube playlists (named playlists are often the best-curated saves)
+    │   ├── ❌ open each video — one page load per video, looks like a bot
+    │   ├── ✅ one playlist page at a time, same scroll-and-read
+    │   ├── ✅ two buttons: "This playlist" and "All my playlists"
+    │   ├── ✅ a video in several playlists = one save listing every playlist name
+    │   └── ✅ "All" skips per-playlist downloads — one file each would flood Downloads
     └── LinkedIn saved posts
         ├── ❌ extension scrolls by itself — automation can get accounts restricted
         └── ✅ you scroll, extension only reads — looks like normal browsing
 
 How much access does the extension get?
-└── ✅ the minimum: only the Watch Later page; saves files like a download link,
-       so no "downloads" permission
+├── ✅ the minimum: only YouTube playlist pages and your Playlists page; saves
+│      files like a download link, so no "downloads" permission
+└── ✅ "storage" — keeps saves (and later, vectors) inside the extension
 
 What does the user get?
 ├── ❌ a search box — still leaves the sorting to you

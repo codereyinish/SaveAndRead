@@ -13,7 +13,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/playlist?list=WL*"],
+      "matches": ["https://www.youtube.com/playlist?list=*", "https://www.youtube.com/feed/playlists*"],
       "js": ["youtube.js"]
     }
   ]

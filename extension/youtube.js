@@ -1,38 +1,81 @@
-// Runs inside your Watch Later page only.
+// Runs inside YouTube playlist pages and your Playlists page only.
 // Scrolls to the bottom so YouTube loads every video, reads each one
-// from the page, and downloads the list as saves.json.
+// from the page, and hands the list to background.js to store.
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Imports started from the popup's "Watch Later" and "All my playlists"
+// buttons: background.js opened this tab and says whether to import.
 chrome.runtime.sendMessage({ type: "should-import" }, (reply) => {
-  if (reply?.import) importWatchLater();
+  if (!reply?.import) return;
+  if (location.pathname === "/feed/playlists") findPlaylists();
+  else importPlaylist(reply);
 });
 
-async function importWatchLater() {
-  const strip = showStrip("SaveAndRead: collecting your Watch Later…");
+// Imports started from the popup's "This playlist" button.
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "import-this-playlist") {
+    const onPlaylist = location.pathname === "/playlist";
+    sendResponse({ ok: onPlaylist });
+    if (onPlaylist) importPlaylist({});
+  }
+});
 
-  // YouTube adds more videos each time you reach the bottom.
-  // Keep scrolling until the count stops growing three times in a row.
+async function importPlaylist({ all, progress }) {
+  const name = playlistName();
+  const label = progress ? `playlist ${progress} · ${name}` : name;
+  const strip = showStrip(`SaveAndRead: ${label} — collecting…`);
+
+  await scrollToEnd("ytd-playlist-video-renderer", (count) => {
+    strip.textContent = `SaveAndRead: ${label} — collected ${count} videos…`;
+  });
+
+  const videos = readVideos(name);
+  // One file per single import. "All my playlists" skips it, or every
+  // playlist would leave its own file in Downloads.
+  if (!all) download(videos, "saves.json");
+  chrome.runtime.sendMessage({ type: "store-saves", items: videos }, (reply) => {
+    strip.textContent = `SaveAndRead: ${label} — done, ${videos.length} videos (${reply.total} saves in total). Closing…`;
+  });
+}
+
+// On youtube.com/feed/playlists: collect the link of every playlist.
+async function findPlaylists() {
+  const strip = showStrip("SaveAndRead: finding your playlists…");
+  const selector = 'a[href*="/playlist?list="]';
+  await scrollToEnd(selector, () => {});
+
+  const ids = new Set();
+  for (const a of document.querySelectorAll(selector)) {
+    ids.add(new URL(a.href).searchParams.get("list"));
+  }
+  const urls = [...ids].map((id) => `https://www.youtube.com/playlist?list=${id}`);
+  strip.textContent = `SaveAndRead: found ${urls.length} playlists — importing one by one…`;
+  chrome.runtime.sendMessage({ type: "playlists-found", urls });
+}
+
+// YouTube adds more items each time you reach the bottom.
+// Keep scrolling until the count stops growing three times in a row.
+async function scrollToEnd(selector, onCount) {
   let lastCount = -1;
   let sameRounds = 0;
   while (sameRounds < 3) {
     window.scrollTo(0, document.documentElement.scrollHeight);
     await wait(1500);
-    const count = document.querySelectorAll("ytd-playlist-video-renderer").length;
-    strip.textContent = `SaveAndRead: collected ${count} videos…`;
+    const count = document.querySelectorAll(selector).length;
+    onCount(count);
     sameRounds = count === lastCount ? sameRounds + 1 : 0;
     lastCount = count;
   }
+}
 
-  const videos = readVideos();
-  download(videos, "saves.json");
-  chrome.runtime.sendMessage({ type: "store-saves", items: videos }, (reply) => {
-    strip.textContent = `SaveAndRead: done — ${videos.length} videos saved to saves.json and stored (${reply.total} saves in total)`;
-  });
+// The tab title reads "(12) Watch later - YouTube"; keep just "Watch later".
+function playlistName() {
+  return document.title.replace(/^\(\d+\)\s*/, "").replace(/ - YouTube$/, "").trim() || "Untitled playlist";
 }
 
 // Each video in the list is a <ytd-playlist-video-renderer> element.
-function readVideos() {
+function readVideos(playlist) {
   return [...document.querySelectorAll("ytd-playlist-video-renderer")]
     .map((el) => {
       const link = el.querySelector("a#video-title");
@@ -44,6 +87,7 @@ function readVideos() {
         channel: el.querySelector("ytd-channel-name")?.innerText.trim().split("\n")[0] || "",
         length: el.querySelector("ytd-thumbnail-overlay-time-status-renderer")?.textContent.match(/\d+(?::\d{2})+/)?.[0] || "",
         url: `https://www.youtube.com/watch?v=${id}`,
+        playlists: [playlist],
       };
     })
     .filter((video) => video.id);

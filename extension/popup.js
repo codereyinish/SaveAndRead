@@ -4,3 +4,19 @@
 document.getElementById("youtube").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "start-youtube-import" });
 });
+
+document.getElementById("all-playlists").addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "start-all-playlists" });
+});
+
+// Asks youtube.js in the current tab to import the playlist it is showing.
+// If the tab is not a playlist page, nothing answers and we say so.
+document.getElementById("this-playlist").addEventListener("click", async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  try {
+    const reply = await chrome.tabs.sendMessage(tab.id, { type: "import-this-playlist" });
+    if (reply?.ok) return window.close();
+  } catch {}
+  document.getElementById("status").textContent =
+    "Open a YouTube playlist first. If it is already open, reload the page and try again.";
+});
