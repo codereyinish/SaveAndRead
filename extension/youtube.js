@@ -26,11 +26,13 @@ async function importPlaylist({ all, progress }) {
   const label = progress ? `playlist ${progress} · ${name}` : name;
   const strip = showStrip(`SaveAndRead: ${label} — collecting…`);
 
-  await scrollToEnd("ytd-playlist-video-renderer", (count) => {
-    strip.textContent = `SaveAndRead: ${label} — collected ${count} videos…`;
+  // List rows for normal playlists; any /shorts/ link for Shorts-only
+  // playlists, which YouTube shows as a grid of tiles instead of a list.
+  await scrollToEnd(`ytd-playlist-video-renderer, ${SHORT_LINKS}`, (count) => {
+    strip.textContent = `SaveAndRead: ${label} — collected ${count} items…`;
   });
 
-  const videos = readVideos(name);
+  const videos = [...readVideos(name), ...readShorts(name)];
   // One file per single import. "All my playlists" skips it, or every
   // playlist would leave its own file in Downloads.
   if (!all) download(videos, "saves.json");
@@ -127,6 +129,43 @@ function readVideos(playlist) {
       };
     })
     .filter((video) => video.id);
+}
+
+// Links to Shorts inside the page's main area (not the sidebar).
+const SHORT_LINKS = 'ytd-browse a[href*="/shorts/"]';
+
+// Shorts shown as grid tiles. Reads every /shorts/ID link, whatever tile
+// it sits in, so it doesn't depend on how YouTube builds the grid.
+// Shorts in list rows are already read by readVideos().
+function readShorts(playlist) {
+  const shorts = new Map();
+  for (const a of document.querySelectorAll(SHORT_LINKS)) {
+    if (a.closest("ytd-playlist-video-renderer")) continue;
+    const id = new URL(a.href).pathname.match(/^\/shorts\/([\w-]+)/)?.[1];
+    if (!id || shorts.has(id)) continue;
+    shorts.set(id, {
+      source: "youtube",
+      type: "short",
+      id,
+      title: shortTitle(a),
+      channel: "",
+      length: "",
+      url: `https://www.youtube.com/shorts/${id}`,
+      playlists: [playlist],
+    });
+  }
+  return [...shorts.values()];
+}
+
+// A Short's title: the link's title, else its label without the
+// "1.2M views" part, else the first line of its tile that isn't a view count.
+function shortTitle(a) {
+  if (a.title) return a.title.trim();
+  const label = a.getAttribute("aria-label")?.replace(/,?\s*[\d.,]+\s*[KMB]?\s+views.*$/i, "").trim();
+  if (label) return label;
+  const tile = a.closest("ytm-shorts-lockup-view-model, ytd-rich-item-renderer, ytd-reel-item-renderer") || a;
+  const lines = tile.innerText.split("\n").map((l) => l.trim());
+  return lines.find((l) => l && !/views?$/i.test(l)) || "";
 }
 
 function download(data, filename) {
