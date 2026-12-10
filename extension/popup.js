@@ -101,3 +101,28 @@ document.getElementById("import").addEventListener("click", () => {
 });
 
 if (playlists.length) update();
+
+// Descriptions come from the YouTube Data API with your own key.
+// Saving the key starts fetching details for every save that lacks them.
+const keyInput = document.getElementById("key");
+const details = document.getElementById("details");
+
+document.getElementById("save-key").addEventListener("click", async () => {
+  await chrome.storage.local.set({ youtubeKey: keyInput.value.trim() });
+  keyInput.value = "";
+  keyInput.placeholder = "Key saved";
+  chrome.runtime.sendMessage({ type: "enrich" });
+});
+
+// "Details: 340 of 1,002 saves", updated live while enrich runs.
+async function showDetails() {
+  const { saves = {}, youtubeKey, enrichError } = await chrome.storage.local.get(["saves", "youtubeKey", "enrichError"]);
+  const all = Object.values(saves);
+  const done = all.filter((s) => s.enriched).length;
+  if (youtubeKey) keyInput.placeholder = "Key saved";
+  details.textContent = enrichError
+    ? `Couldn't fetch details: ${enrichError}`
+    : `Details: ${done.toLocaleString()} of ${all.length.toLocaleString()} saves`;
+}
+chrome.storage.onChanged.addListener(showDetails);
+showDetails();

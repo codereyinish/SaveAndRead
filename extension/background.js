@@ -60,6 +60,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
   }
 
+  // The popup saved a YouTube API key: fetch details for every save that lacks them.
+  if (message.type === "enrich") enrich();
+
   if (message.type === "store-saves") {
     storeSaves(message.items).then((total) => {
       sendResponse({ total });
@@ -84,6 +87,7 @@ async function finishPlaylist(tabId) {
   } else {
     if (state.tabId === tabId) await setImport({});
     chrome.tabs.remove(tabId).catch(() => {}); // already closed if the import was stopped
+    enrich();
   }
 }
 
@@ -96,6 +100,7 @@ async function openNext(state) {
   } else {
     await setImport({});
     chrome.tabs.remove(state.tabId);
+    enrich();
   }
 }
 
@@ -111,4 +116,62 @@ async function storeSaves(items) {
   }
   await chrome.storage.local.set({ saves });
   return Object.keys(saves).length;
+}
+
+// The playlist page has no descriptions, so they come from the YouTube Data API,
+// with the key you saved in the popup: 50 videos per request, 1 unit each of
+// the 10,000 free units a day. Each save gains description, tags, language,
+// published and seconds, and is marked enriched so it is never asked for again.
+// Deleted or private videos come back empty; they are marked enriched too.
+const VIDEOS_API = "https://www.googleapis.com/youtube/v3/videos";
+const BATCH = 50;
+let enriching = null; // one run at a time; a second call waits for the first
+
+function enrich() {
+  enriching ??= runEnrich().finally(() => (enriching = null));
+  return enriching;
+}
+
+async function runEnrich() {
+  const { youtubeKey, saves = {} } = await chrome.storage.local.get(["youtubeKey", "saves"]);
+  if (!youtubeKey) return;
+  const ids = Object.values(saves)
+    .filter((s) => s.source === "youtube" && !s.enriched)
+    .map((s) => s.id);
+
+  for (let i = 0; i < ids.length; i += BATCH) {
+    const batch = ids.slice(i, i + BATCH);
+    const url = `${VIDEOS_API}?part=snippet,contentDetails&id=${batch.join(",")}&key=${youtubeKey}`;
+    const response = await fetch(url);
+    const body = await response.json();
+    if (!response.ok) {
+      // Bad key, API not enabled, or quota used up: say why and stop.
+      await chrome.storage.local.set({ enrichError: body.error?.message || `HTTP ${response.status}` });
+      return;
+    }
+    const found = new Map(body.items.map((v) => [v.id, v]));
+
+    // Re-read saves just before writing, so a playlist stored meanwhile isn't lost.
+    const { saves: latest = {} } = await chrome.storage.local.get("saves");
+    for (const id of batch) {
+      const save = latest[`youtube:${id}`];
+      if (!save) continue;
+      const video = found.get(id);
+      if (video) {
+        save.description = video.snippet.description || "";
+        save.tags = video.snippet.tags || [];
+        save.language = video.snippet.defaultAudioLanguage || video.snippet.defaultLanguage || "";
+        save.published = video.snippet.publishedAt.slice(0, 10);
+        save.seconds = toSeconds(video.contentDetails.duration);
+      }
+      save.enriched = true;
+    }
+    await chrome.storage.local.set({ saves: latest, enrichError: "" });
+  }
+}
+
+// "PT1H8M53S" → 4133
+function toSeconds(duration) {
+  const [, d = 0, h = 0, m = 0, s = 0] = duration.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/) || [];
+  return ((+d * 24 + +h) * 60 + +m) * 60 + +s;
 }

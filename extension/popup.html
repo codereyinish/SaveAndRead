@@ -22,6 +22,8 @@
     #summary { margin: 8px 0; color: #444; }
     #status { margin: 8px 0 0; color: #555; }
     #status:empty { display: none; }
+    #key { flex: 1; padding: 6px 8px; font: inherit; }
+    #details { color: #444; }
   </style>
 </head>
 <body>
@@ -47,6 +49,15 @@
     <button id="stop">Stop import</button>
   </div>
   <p id="status"></p>
+
+  <div class="head">
+    <h2>Video details</h2>
+  </div>
+  <div class="row">
+    <input id="key" type="password" placeholder="YouTube API key">
+    <button id="save-key">Save</button>
+  </div>
+  <div id="details"></div>
   <script type="module" src="popup.js"></script>
 </body>
 </html>
