@@ -28,6 +28,8 @@ How do we get the saves?
     │   ├── ✅ Stop button; closing the import tab also stops it
     │   ├── ✅ a video in several playlists = one save listing every playlist name
     │   ├── ✅ Shorts recorded too, tagged type: "short"
+    │   │   └── ✅ read only from their grid tiles — the header's Play all
+    │   │          button also links to the first Short
     │   └── ✅ multi-playlist imports skip per-playlist downloads — would flood Downloads
     └── LinkedIn saved posts
         ├── ❌ extension scrolls by itself — automation can get accounts restricted
@@ -37,6 +39,20 @@ How much access does the extension get?
 ├── ✅ content scripts only on YouTube playlist pages and your Playlists page;
 │      saves files like a download link, so no "downloads" permission
 └── ✅ "storage" — keeps saves (and later, vectors) inside the extension
+
+Where does the data live?
+├── ❌ localStorage — belongs to the website the script runs on, and the
+│      background worker can't reach it
+├── ❌ chrome.storage.sync — follows your Google account, but holds 100 KB
+├── ❌ our own server — saves leave your machine, someone pays for hosting
+├── ✅ chrome.storage.local → saves — on disk in the Chrome profile, survives
+│      quitting Chrome, 10 MB (~1.5 MB with descriptions)
+├── ✅ chrome.storage.session → the import in progress — wiped on quit, so an
+│      import never restarts by itself
+├── ✅ IndexedDB → vectors — stores number arrays as-is; rebuilt from saves
+│      if lost, so saves stay the single source of truth
+└── ⏸ sync across devices through Google Drive's hidden app folder —
+       only once a second device is in use
 
 What does the user get?
 ├── ❌ a search box — still leaves the sorting to you
@@ -49,10 +65,20 @@ How do we build the plan?
     ├── 1. FIND matches by meaning → embedding model
     │   ├── What text represents a save?
     │   │   ├── ✅ title + channel — one save = one chunk, no splitting
-    │   │   └── ⏸ + description — Watch Later page doesn't show it; would come
-    │   │          from the YouTube Data API (~20 requests for 982 videos).
-    │   │          Noisy and long, so keep first sentences + chapter titles.
-    │   │          Added only if evaluation shows titles miss results
+    │   │   └── ✅ + start of the description — titles alone are thin
+    │   │       ├── ✅ fetched from the YouTube Data API after each import,
+    │   │       │      50 videos a call, user's own free key (~21 calls for 1,002)
+    │   │       ├── ❌ open each video page — slow, looks like a bot
+    │   │       ├── ✅ only the first ~300 characters embedded — the rest is
+    │   │       │      mostly links and sponsors, which blur the meaning
+    │   │       └── evaluation compares title only / +300 chars / full description
+    │   ├── Requests like "Hindi, under 20 min"
+    │   │   ├── ❌ leave it to the embedding — it is bad at yes/no facts
+    │   │   ├── ✅ hybrid: the request becomes topic + filters; filters drop
+    │   │   │      saves, the embedding ranks the rest
+    │   │   ├── ✅ language, upload date, length in seconds from the same API call
+    │   │   ├── ⏸ guess language from the title's script when the API leaves it blank
+    │   │   └── ⏸ presenter gender, transcripts — not in any metadata
     │   ├── ❌ bge-small-en — English only (29 of 982 titles are Hindi/Nepali)
     │   ├── ❌ all-MiniLM — weaker at search
     │   ├── ⏸ EmbeddingGemma — more accurate but ~2× the size; backup if e5 misses
