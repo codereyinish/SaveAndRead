@@ -28,7 +28,7 @@ async function importPlaylist({ all, progress }) {
 
   // List rows for normal playlists; any /shorts/ link for Shorts-only
   // playlists, which YouTube shows as a grid of tiles instead of a list.
-  await scrollToEnd(`ytd-playlist-video-renderer, ${SHORT_LINKS}`, (count) => {
+  await scrollToEnd(`ytd-playlist-video-renderer, ${SHORT_TILES}`, (count) => {
     strip.textContent = `SaveAndRead: ${label} — collected ${count} items…`;
   });
 
@@ -132,15 +132,15 @@ function readVideos(playlist) {
 }
 
 // Links to Shorts inside the page's main area (not the sidebar).
-const SHORT_LINKS = 'ytd-browse a[href*="/shorts/"]';
+// One element per Short in a grid, so counting them counts Shorts.
+const SHORT_TILES = "ytd-browse ytm-shorts-lockup-view-model, ytd-browse ytd-reel-item-renderer";
 
-// Shorts shown as grid tiles. Reads every /shorts/ID link, whatever tile
-// it sits in, so it doesn't depend on how YouTube builds the grid.
+// Shorts shown as grid tiles. Reads the /shorts/ID links inside each tile;
+// the header's Play all button and cover also link to /shorts/ and are skipped.
 // Shorts in list rows are already read by readVideos().
 function readShorts(playlist) {
   const shorts = new Map();
-  for (const a of document.querySelectorAll(SHORT_LINKS)) {
-    if (a.closest("ytd-playlist-video-renderer")) continue;
+  for (const a of document.querySelectorAll(`:is(${SHORT_TILES}) a[href*="/shorts/"]`)) {
     const id = new URL(a.href).pathname.match(/^\/shorts\/([\w-]+)/)?.[1];
     if (!id || shorts.has(id)) continue;
     shorts.set(id, {
@@ -160,10 +160,12 @@ function readShorts(playlist) {
 // A Short's title: the link's title, else its label without the
 // "1.2M views" part, else the first line of its tile that isn't a view count.
 function shortTitle(a) {
+  const titled = a.closest(SHORT_TILES)?.querySelector("a[title]");
+  if (titled) return titled.title.trim();
   if (a.title) return a.title.trim();
   const label = a.getAttribute("aria-label")?.replace(/,?\s*[\d.,]+\s*[KMB]?\s+views.*$/i, "").trim();
   if (label) return label;
-  const tile = a.closest("ytm-shorts-lockup-view-model, ytd-rich-item-renderer, ytd-reel-item-renderer") || a;
+  const tile = a.closest(SHORT_TILES) || a;
   const lines = tile.innerText.split("\n").map((l) => l.trim());
   return lines.find((l) => l && !/views?$/i.test(l)) || "";
 }
