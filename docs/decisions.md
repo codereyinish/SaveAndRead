@@ -73,6 +73,12 @@ How do we build the plan?
     │   │       │   ├── ❌ service account — for servers; there is none
     │   │       │   ├── ✅ key typed into the popup, kept in chrome.storage.local,
     │   │       │   │      restricted to the YouTube Data API in the console
+    │   │       │   ├── ❌ one shared key inside the extension — anyone can read
+    │   │       │   │      it from the extension's files and use up its quota
+    │   │       │   ├── ⏸ for a public release: a small relay server (e.g. a
+    │   │       │   │      Cloudflare Worker) holds one key, so users need none;
+    │   │       │   │      10,000 free units a day cover ~500,000 videos; video
+    │   │       │   │      ids pass through it, saves and searches stay local
     │   │       │   ├── ✅ runs when the key is saved and after every import,
     │   │       │   │      only for saves not yet enriched
     │   │       │   ├── ✅ deleted or private videos marked enriched too —
@@ -98,8 +104,11 @@ How do we build the plan?
     │   ├── ✅ multilingual-e5-small — trained for search, ~100 languages,
     │   │      ~120 MB, runs in Chrome: free, private, offline
     │   └── Where the embeddings live and how matches are found
-    │       ├── ✅ on each save in chrome.storage.local — re-importing a save
-    │       │      drops them with its details, so they are redone with no extra code
+    │       ├── ❌ on each save — the popup and background read every save,
+    │       │      and the numbers made each one ~5× heavier
+    │       ├── ✅ under their own key, `embeddings`, by the save's "source:id";
+    │       │      the save gets only `embedded: true`, which re-importing
+    │       │      drops, so the numbers are redone from the new text
     │       ├── ✅ only enriched saves are embedded — a title-only embedding
     │       │      would never be redone once the description arrived
     │       ├── ✅ the query is compared with every save by dot product —
@@ -107,6 +116,9 @@ How do we build the plan?
     │       ├── ❌ vector database — its index only pays off at hundreds of
     │       │      thousands of items, and it needs a server: no longer free,
     │       │      private or offline
+    │       ├── ⏸ run the model in a Web Worker — a large embedding run
+    │       │      freezes the search page and the popup, since they share
+    │       │      one thread; worth it if big imports make that annoying
     │       └── ⏸ IndexedDB, the browser's larger storage — once saves near
     │              chrome.storage.local's 10 MB, around 2,500 saves
     └── 2. ORDER the top ~40 into a plan → chat model

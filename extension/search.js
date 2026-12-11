@@ -35,6 +35,61 @@ button.disabled = false;
 button.addEventListener("click", run);
 text.addEventListener("keydown", (e) => e.key === "Enter" && run());
 
+// Each enriched save gets its 384 numbers. They live under their own key,
+// `embeddings`, by the same "source:id" as the save, because the popup and
+// background read every save and don't need them. The save itself only gets
+// `embedded: true`. Only enriched saves: one embedded from its title alone
+// would never be redone once its description arrived. Re-importing a save
+// replaces it without the flag, so it is embedded again from its new text
+// the next time this page opens.
+const EMBED_BATCH = 32;
+await moveEmbeddingsOffSaves();
+await embedSaves();
+
+async function embedSaves() {
+  const { saves = {} } = await chrome.storage.local.get("saves");
+  const keys = Object.keys(saves).filter((k) => saves[k].enriched && !saves[k].embedded);
+  const ready = status.textContent;
+
+  for (let i = 0; i < keys.length; i += EMBED_BATCH) {
+    status.textContent = `Embedding your saves: ${i} / ${keys.length}`;
+    const batch = keys.slice(i, i + EMBED_BATCH);
+    const output = await embed(batch.map((k) => passage(saves[k])), { pooling: "mean", normalize: true });
+    const vectors = output.tolist();
+
+    // Re-read saves just before writing, so a playlist stored meanwhile isn't lost.
+    const { saves: latest = {}, embeddings = {} } = await chrome.storage.local.get(["saves", "embeddings"]);
+    batch.forEach((key, j) => {
+      if (!latest[key]) return;
+      embeddings[key] = vectors[j];
+      latest[key].embedded = true;
+    });
+    await chrome.storage.local.set({ saves: latest, embeddings });
+  }
+  status.textContent = keys.length ? `${ready} Embedded ${keys.length} saves.` : ready;
+}
+
+// One-time clean-up: the first version kept the numbers on each save.
+// Move any found there to `embeddings`, so the saves are light again.
+async function moveEmbeddingsOffSaves() {
+  const { saves = {}, embeddings = {} } = await chrome.storage.local.get(["saves", "embeddings"]);
+  const keys = Object.keys(saves).filter((k) => saves[k].embedding);
+  if (!keys.length) return;
+  for (const key of keys) {
+    embeddings[key] = saves[key].embedding;
+    saves[key].embedded = true;
+    delete saves[key].embedding;
+  }
+  await chrome.storage.local.set({ saves, embeddings });
+}
+
+// What a save means, as e5 reads it: title, channel and the start of the
+// description. The rest of a description is mostly links and sponsors.
+function passage(save) {
+  const parts = [save.title, save.channel, (save.description || "").slice(0, 300)];
+  return `passage: ${parts.filter(Boolean).join("\n")}`;
+}
+
 async function run() {
   if (!text.value.trim()) return;
   // e5 was trained with a prefix: "query: " for what you search with,
