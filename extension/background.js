@@ -106,13 +106,17 @@ async function openNext(state) {
 
 // Saves live in chrome.storage.local, keyed by "source:id", so importing
 // the same video twice updates it instead of adding a copy. A video found
-// in several playlists keeps every playlist name.
+// in several playlists keeps every playlist name. A video whose title is
+// unchanged keeps what enrichment and embedding added, so re-importing a
+// playlist only fetches and embeds the videos that are new or renamed.
 async function storeSaves(items) {
   const { saves = {} } = await chrome.storage.local.get("saves");
   for (const item of items) {
     const key = `${item.source}:${item.id}`;
     const playlists = new Set([...(saves[key]?.playlists || []), ...item.playlists]);
-    saves[key] = { ...item, playlists: [...playlists] };
+    const old = saves[key];
+    const kept = old && old.title === item.title ? old : {};
+    saves[key] = { ...kept, ...item, playlists: [...playlists] };
   }
   await chrome.storage.local.set({ saves });
   return Object.keys(saves).length;

@@ -83,8 +83,14 @@ How do we build the plan?
     │   │       │   │      only for saves not yet enriched
     │   │       │   ├── ✅ deleted or private videos marked enriched too —
     │   │       │   │      otherwise they'd be asked for on every run
-    │   │       │   ├── ✅ re-importing a save drops its details and enrich
-    │   │       │   │      fetches them again — a few units, simpler code
+    │   │       │   ├── ❌ re-importing a save drops its details — every video
+    │   │       │   │      in the playlist is fetched and embedded again, minutes
+    │   │       │   │      of work for a handful of new videos
+    │   │       │   ├── ✅ re-importing keeps a save's details and embedding when
+    │   │       │   │      its title is unchanged — only new or renamed videos are
+    │   │       │   │      fetched and embedded; a description edited under the
+    │   │       │   │      same title keeps its old text
+    │   │       │   ├── ⏸ re-import chosen playlists automatically on a schedule
     │   │       │   └── ⏸ take the title from the API too — would repair a
     │   │       │          title the page reader gets wrong without a re-import
     │   │       ├── ❌ open each video page — slow, looks like a bot
