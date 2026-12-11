@@ -6,6 +6,10 @@ const filter = document.getElementById("filter");
 const summary = document.getElementById("summary");
 const status = document.getElementById("status");
 
+document.getElementById("open-search").addEventListener("click", () => {
+  chrome.tabs.create({ url: "search.html" });
+});
+
 document.getElementById("youtube").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "start-youtube-import" });
 });

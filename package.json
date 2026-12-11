@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "Fetches the model library into extension/lib. Run npm install once after cloning.",
+  "scripts": {
+    "postinstall": "node scripts/copy-lib.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}
