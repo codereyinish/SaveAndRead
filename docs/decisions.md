@@ -106,9 +106,12 @@ How do we build the plan?
     │   └── Where the embeddings live and how matches are found
     │       ├── ❌ on each save — the popup and background read every save,
     │       │      and the numbers made each one ~5× heavier
-    │       ├── ✅ under their own key, `embeddings`, by the save's "source:id";
-    │       │      the save gets only `embedded: true`, which re-importing
-    │       │      drops, so the numbers are redone from the new text
+    │       ├── ❌ under their own key in chrome.storage.local — stored as
+    │       │      text, ~7.7 KB a save, so 1,230 saves passed its 10 MB cap
+    │       ├── ✅ in IndexedDB, as the storage choice above says, by the save's
+    │       │      "source:id" — ~1.5 KB a save; the save gets only
+    │       │      `embedded: true`, which re-importing drops, and a missing
+    │       │      vector is rebuilt, so the numbers always follow the saves
     │       ├── ✅ only enriched saves are embedded — a title-only embedding
     │       │      would never be redone once the description arrived
     │       ├── ✅ the query is compared with every save by dot product —
@@ -116,11 +119,9 @@ How do we build the plan?
     │       ├── ❌ vector database — its index only pays off at hundreds of
     │       │      thousands of items, and it needs a server: no longer free,
     │       │      private or offline
-    │       ├── ⏸ run the model in a Web Worker — a large embedding run
-    │       │      freezes the search page and the popup, since they share
-    │       │      one thread; worth it if big imports make that annoying
-    │       └── ⏸ IndexedDB, the browser's larger storage — once saves near
-    │              chrome.storage.local's 10 MB, around 2,500 saves
+    │       └── ⏸ run the model in a Web Worker — a large embedding run
+    │              freezes the search page and the popup, since they share
+    │              one thread; worth it if big imports make that annoying
     └── 2. ORDER the top ~40 into a plan → chat model
         ├── ❌ drive free ChatGPT/Claude accounts — against their terms,
         │      can get accounts flagged
