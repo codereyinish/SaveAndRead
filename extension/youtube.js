@@ -4,21 +4,12 @@
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Imports started from the popup's "Watch Later" and "All my playlists"
-// buttons: background.js opened this tab and says whether to import.
+// Imports started from the popup's checklist or ↻ Refresh:
+// background.js opened this tab and says whether to import.
 chrome.runtime.sendMessage({ type: "should-import" }, (reply) => {
   if (!reply?.import) return;
   if (location.pathname === "/feed/playlists") findPlaylists();
   else importPlaylist(reply);
-});
-
-// Imports started from the popup's "This playlist" button.
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === "import-this-playlist") {
-    const onPlaylist = location.pathname === "/playlist";
-    sendResponse({ ok: onPlaylist });
-    if (onPlaylist) importPlaylist({});
-  }
 });
 
 async function importPlaylist({ all, progress }) {

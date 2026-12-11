@@ -69,10 +69,9 @@ only the newest items and stops at the first one it already has.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose the `extension/` folder.
-3. Click the SaveAndRead icon and choose:
-   - **YouTube Watch Later** — opens Watch Later, scrolls through it, and
-     downloads `saves.json`.
-   - **This playlist** — imports the playlist open in the current tab.
+3. Click the SaveAndRead icon:
+   - **Search your saves** — type and press Enter; the search page opens and
+     lists your saves closest in meaning, ten at a time.
    - **Your playlists** — a scrollable list of every playlist with its cover
      and a checkbox. **↻ Refresh** reads them from your Playlists page; tick
      the ones you want and **Import selected** imports them one by one. Your

@@ -11,6 +11,7 @@
     .row button { flex: 1; }
     .head { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; }
     .head button, .links button { padding: 2px 6px; font-size: 13px; }
+    #search { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; }
     #filter { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; margin-bottom: 6px; }
     .links { display: flex; gap: 6px; margin-bottom: 6px; }
     #list { max-height: 300px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; }
@@ -29,15 +30,7 @@
   </style>
 </head>
 <body>
-  <div class="row">
-    <button id="open-search">Open search</button>
-  </div>
-
-  <h1>Import your saves</h1>
-  <div class="row">
-    <button id="youtube">YouTube Watch Later</button>
-    <button id="this-playlist">This playlist</button>
-  </div>
+  <input id="search" placeholder="Search your saves" autofocus>
 
   <div class="head">
     <h2>Your playlists</h2>

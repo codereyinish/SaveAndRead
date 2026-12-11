@@ -57,6 +57,13 @@ await moveEmbeddingsOffSaves();
 await embedSaves();
 library = await loadLibrary();
 
+// Opened from the popup's search box: run what was typed there.
+const q = new URLSearchParams(location.search).get("q");
+if (q) {
+  text.value = q;
+  run();
+}
+
 async function embedSaves() {
   const { saves = {} } = await chrome.storage.local.get("saves");
   const stored = new Set(await idb(db.transaction("vectors").objectStore("vectors").getAllKeys()));
