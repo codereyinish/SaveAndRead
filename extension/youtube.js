@@ -17,19 +17,54 @@ async function importPlaylist({ all, progress }) {
   const label = progress ? `playlist ${progress} · ${name}` : name;
   const strip = showStrip(`SaveAndRead: ${label} — collecting…`);
 
-  // List rows for normal playlists; any /shorts/ link for Shorts-only
-  // playlists, which YouTube shows as a grid of tiles instead of a list.
-  await scrollToEnd(`ytd-playlist-video-renderer, ${SHORT_TILES}`, (count) => {
-    strip.textContent = `SaveAndRead: ${label} — collected ${count} items…`;
-  });
+  // A playlist imported before only needs its new videos, which sit at the top.
+  const { saves = {} } = await chrome.storage.local.get("saves");
+  const known = new Set(Object.values(saves).filter((s) => s.playlists?.includes(name)).map((s) => s.id));
+  let videos = known.size ? await newAtTop(known, name) : null;
 
-  const videos = [...readVideos(name), ...readShorts(name)];
+  if (!videos) {
+    // List rows for normal playlists; any /shorts/ link for Shorts-only
+    // playlists, which YouTube shows as a grid of tiles instead of a list.
+    await scrollToEnd(ITEMS, (count) => {
+      strip.textContent = `SaveAndRead: ${label} — collected ${count} items…`;
+    });
+    videos = readAll(name);
+  }
   // One file per single import. "All my playlists" skips it, or every
   // playlist would leave its own file in Downloads.
   if (!all) download(videos, "saves.json");
   chrome.runtime.sendMessage({ type: "store-saves", items: videos }, (reply) => {
     strip.textContent = `SaveAndRead: ${label} — done, ${videos.length} videos (${reply.total} saves in total). Closing…`;
   });
+}
+
+// For a playlist imported before. New videos are added at the top, so read
+// the rows YouTube shows first, without scrolling, and stop once KNOWN_RUN
+// videos in a row are already saved from this playlist: everything below is
+// old. One known video isn't enough, since an old video liked again jumps to
+// the top above new ones. Returns null when no such run turns up among the
+// first rows, a big batch of new videos, so the caller scrolls through all.
+// Videos removed from the playlist are not noticed.
+const KNOWN_RUN = 5;
+
+async function newAtTop(known, name) {
+  await waitFor(ITEMS);
+  const fresh = [];
+  let run = 0;
+  for (const item of readAll(name)) {
+    if (!known.has(item.id)) {
+      fresh.push(item);
+      run = 0;
+    } else if (++run === KNOWN_RUN) {
+      return fresh;
+    }
+  }
+  return null;
+}
+
+// Waits until YouTube has drawn the first items, up to 15 seconds.
+async function waitFor(selector) {
+  for (let i = 0; i < 30 && !document.querySelector(selector); i++) await wait(500);
 }
 
 // On youtube.com/feed/playlists: collect every playlist's id, name and
@@ -99,6 +134,36 @@ function playlistName() {
   return document.title.replace(/^\(\d+\)\s*/, "").replace(/ - YouTube$/, "").trim() || "Untitled playlist";
 }
 
+// Every item on the page, whichever layout YouTube drew it in.
+function readAll(playlist) {
+  return [...readVideos(playlist), ...readLockups(playlist), ...readShorts(playlist)];
+}
+
+// The newer layout, used for Liked videos: each video is a
+// <yt-lockup-view-model> with the link in its thumbnail and title, the
+// title in an <h3>, a link to the channel's /@handle page, and the length
+// in a badge on the thumbnail.
+function readLockups(playlist) {
+  return [...document.querySelectorAll(LOCKUPS)]
+    .map((el) => {
+      const link = el.querySelector('a[href*="/watch?v="], a[href*="/shorts/"]');
+      const href = link ? new URL(link.href) : null;
+      const shortId = href?.pathname.match(/^\/shorts\/([\w-]+)/)?.[1];
+      const id = href?.searchParams.get("v") || shortId || null;
+      return {
+        source: "youtube",
+        type: shortId ? "short" : "video",
+        id,
+        title: el.querySelector("h3")?.innerText.trim() || "",
+        channel: el.querySelector('a[href^="/@"], a[href^="/channel/"]')?.innerText.trim() || "",
+        length: el.querySelector(".ytBadgeShapeText")?.textContent.match(/\d+(?::\d{2})+/)?.[0] || "",
+        url: shortId ? `https://www.youtube.com/shorts/${id}` : `https://www.youtube.com/watch?v=${id}`,
+        playlists: [playlist],
+      };
+    })
+    .filter((video) => video.id);
+}
+
 // Each video in the list is a <ytd-playlist-video-renderer> element.
 function readVideos(playlist) {
   return [...document.querySelectorAll("ytd-playlist-video-renderer")]
@@ -125,6 +190,9 @@ function readVideos(playlist) {
 // Links to Shorts inside the page's main area (not the sidebar).
 // One element per Short in a grid, so counting them counts Shorts.
 const SHORT_TILES = "ytd-browse ytm-shorts-lockup-view-model, ytd-browse ytd-reel-item-renderer";
+// Rows of the newer layout inside the page's main area (not the sidebar).
+const LOCKUPS = "ytd-browse yt-lockup-view-model";
+const ITEMS = `ytd-playlist-video-renderer, ${LOCKUPS}, ${SHORT_TILES}`;
 
 // Shorts shown as grid tiles. Reads the /shorts/ID links inside each tile;
 // the header's Play all button and cover also link to /shorts/ and are skipped.

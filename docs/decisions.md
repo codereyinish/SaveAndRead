@@ -13,10 +13,29 @@ How do we get the saves?
 └── ✅ Chrome extension reads the pages you're logged in to
     ├── YouTube Watch Later
     │   ├── ❌ read ytInitialData — holds only the first 100 videos
-    │   └── ✅ scroll to the end, then read the page HTML — has all of them
+    │   ├── ✅ scroll to the end, then read the page HTML — has all of them
+    │   └── ✅ read both row layouts — Liked videos is drawn with YouTube's
+    │          newer <yt-lockup-view-model> rows, Watch later with the classic
+    │          <ytd-playlist-video-renderer>; reading only one imported 0 likes
     ├── YouTube playlists (named playlists are often the best-curated saves)
     │   ├── ❌ open each video — one page load per video, looks like a bot
     │   ├── ✅ one playlist page at a time, same scroll-and-read
+    │   ├── Importing a playlist again
+    │   │   ├── ❌ scroll through all of it again — a minute for 1,300 videos to
+    │   │   │      find the few new ones
+    │   │   ├── ❌ compare video counts — a like and an un-like on the same day
+    │   │   │      leave the count unchanged, and YouTube counts videos that
+    │   │   │      no longer show, so counts never match the saves
+    │   │   ├── ✅ read only the top, where new videos are added (Liked videos
+    │   │   │      and Watch later both), and stop after 5 videos in a row
+    │   │   │      already saved from it; each check is an id lookup in saves
+    │   │   │   ├── ❌ stop at the first saved one — an old video liked again
+    │   │   │   │      jumps to the top, above new ones
+    │   │   │   └── ✅ no such run in the first rows, a big batch of new videos —
+    │   │   │          scroll through everything instead
+    │   │   ├── ⏸ notice videos removed from a playlist — needs a full scroll
+    │   │   └── ✅ once a day, the ticked playlists in a background tab —
+    │   │          new videos arrive without opening anything
     │   ├── ❌ import all playlists blindly — 223 playlists, mostly gym and recipes
     │   ├── ❌ "Watch Later" and "This playlist" buttons — the checklist already
     │   │      lists Watch later and every playlist of yours, so they repeated it
@@ -107,7 +126,6 @@ How do we build the plan?
     │   │       │   │      its title is unchanged — only new or renamed videos are
     │   │       │   │      fetched and embedded; a description edited under the
     │   │       │   │      same title keeps its old text
-    │   │       │   ├── ⏸ re-import chosen playlists automatically on a schedule
     │   │       │   └── ⏸ take the title from the API too — would repair a
     │   │       │          title the page reader gets wrong without a re-import
     │   │       ├── ❌ open each video page — slow, looks like a bot

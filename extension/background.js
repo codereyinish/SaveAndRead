@@ -22,12 +22,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   // Then import the ones you ticked, one by one, in a single tab.
-  if (message.type === "import-selected") {
-    const urls = message.ids.map((id) => `https://www.youtube.com/playlist?list=${id}`);
-    chrome.tabs.create({ url: urls[0] }, (tab) => {
-      setImport({ tabId: tab.id, all: true, urls, done: 0 });
-    });
-  }
+  if (message.type === "import-selected") importPlaylists(message.ids, true);
 
   if (message.type === "stop-import") {
     getImport().then((state) => {
@@ -63,6 +58,27 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
     return true; // keeps the reply channel open until storeSaves finishes
   }
+});
+
+// Imports the playlists with these ids, one by one, in a single tab.
+function importPlaylists(ids, active) {
+  const urls = ids.map((id) => `https://www.youtube.com/playlist?list=${id}`);
+  chrome.tabs.create({ url: urls[0], active }, (tab) => {
+    setImport({ tabId: tab.id, all: true, urls, done: 0 });
+  });
+}
+
+// Once a day, import the playlists you ticked, in a tab in the background.
+// Playlists imported before only read their new videos at the top, so this
+// takes seconds. Skipped while another import is running.
+const CHECK_ALARM = "check-new-videos";
+chrome.alarms.get(CHECK_ALARM).then((alarm) => {
+  if (!alarm) chrome.alarms.create(CHECK_ALARM, { periodInMinutes: 24 * 60 });
+});
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name !== CHECK_ALARM || (await getImport()).tabId) return;
+  const { chosen = [] } = await chrome.storage.local.get("chosen");
+  if (chosen.length) importPlaylists(chosen, false);
 });
 
 // Closing the import tab by hand also stops the import.
