@@ -18,7 +18,9 @@ How do we get the saves?
     │   ├── ❌ open each video — one page load per video, looks like a bot
     │   ├── ✅ one playlist page at a time, same scroll-and-read
     │   ├── ❌ import all playlists blindly — 223 playlists, mostly gym and recipes
-    │   ├── ✅ "This playlist" + a playlist checklist (ticks remembered)
+    │   ├── ❌ "Watch Later" and "This playlist" buttons — the checklist already
+    │   │      lists Watch later and every playlist of yours, so they repeated it
+    │   ├── ✅ a playlist checklist (ticks remembered)
     │   │   ├── ❌ checklist on its own page — one more place to go
     │   │   └── ✅ checklist inside the popup, scrollable, with covers
     │   ├── ✅ covers built from each playlist's first video — YouTube only loads
@@ -53,6 +55,21 @@ Where does the data live?
 │      if lost, so saves stay the single source of truth
 └── ⏸ sync across devices through Google Drive's hidden app folder —
        only once a second device is in use
+
+How are saves held so one can be found by its id?
+├── ❌ an array of saves — finding one means checking each in turn: O(n)
+├── ✅ an object keyed by "source:id" — a hash map: O(1) on average
+│   ├── a hash function turns the key's text into a number, always the
+│   │      same number for the same text
+│   ├── that number modulo the slot count picks a slot in an internal
+│   │      array; storing and looking up both go straight to that slot,
+│   │      so the time doesn't grow with the number of saves
+│   ├── collision — two keys land in one slot; the slot keeps both and
+│   │      compares the actual keys, rarely more than one or two
+│   └── growing — past ~75% full, everything moves into an array twice the
+│          size: one O(n) step, rare, so each insert is O(1) amortized
+└── used by: importing a video twice updates it instead of copying it, and
+       the planned check for new videos asks "is this id saved?" per video
 
 What does the user get?
 ├── ❌ a search box — still leaves the sorting to you

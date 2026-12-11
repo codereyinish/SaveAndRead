@@ -6,28 +6,17 @@ const filter = document.getElementById("filter");
 const summary = document.getElementById("summary");
 const status = document.getElementById("status");
 
-document.getElementById("open-search").addEventListener("click", () => {
-  chrome.tabs.create({ url: "search.html" });
-});
-
-document.getElementById("youtube").addEventListener("click", () => {
-  chrome.runtime.sendMessage({ type: "start-youtube-import" });
+// Enter opens the search page with what you typed; the search runs there,
+// where the model stays loaded. An empty box just opens the page.
+document.getElementById("search").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const q = e.target.value.trim();
+  chrome.tabs.create({ url: q ? `search.html?q=${encodeURIComponent(q)}` : "search.html" });
 });
 
 document.getElementById("stop").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "stop-import" });
   status.textContent = "Import stopped. Everything imported so far is kept.";
-});
-
-// Asks youtube.js in the current tab to import the playlist it is showing.
-// If the tab is not a playlist page, nothing answers and we say so.
-document.getElementById("this-playlist").addEventListener("click", async () => {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  try {
-    const reply = await chrome.tabs.sendMessage(tab.id, { type: "import-this-playlist" });
-    if (reply?.ok) return window.close();
-  } catch {}
-  status.textContent = "Open a YouTube playlist first. If it is already open, reload the page and try again.";
 });
 
 // Re-reads your Playlists page. The popup closes while that tab opens;

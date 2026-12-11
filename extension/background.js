@@ -1,7 +1,6 @@
 // The extension's own script. It never sees page content directly;
 // it receives messages from the popup and from youtube.js running in a tab.
 
-const WATCH_LATER_URL = "https://www.youtube.com/playlist?list=WL";
 const PLAYLISTS_URL = "https://www.youtube.com/feed/playlists";
 
 // How long the "done" strip stays visible before the tab closes or moves on.
@@ -15,12 +14,6 @@ const getImport = async () => (await chrome.storage.session.get("import")).impor
 const setImport = (state) => chrome.storage.session.set({ import: state });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === "start-youtube-import") {
-    chrome.tabs.create({ url: WATCH_LATER_URL }, (tab) => {
-      setImport({ tabId: tab.id });
-    });
-  }
-
   // "↻ Refresh" in the popup: open your Playlists page to list them.
   if (message.type === "refresh-playlists") {
     chrome.tabs.create({ url: PLAYLISTS_URL }, (tab) => {
