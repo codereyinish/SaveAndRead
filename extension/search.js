@@ -1,19 +1,6 @@
-// Turns text into an embedding: 384 numbers that stand for what the text means.
-// The model runs inside this page, on your machine. Its weights (~118 MB)
-// download from Hugging Face the first time and the browser caches them.
-import { pipeline, env } from "./lib/transformers.min.js";
-
-const MODEL = "Xenova/multilingual-e5-small";
-
-// Load the engine from our own lib/ folder; by default the library would
-// fetch it from a CDN, and extensions may not run code from the internet.
-env.allowLocalModels = false;
-env.backends.onnx.wasm.wasmPaths = {
-  mjs: chrome.runtime.getURL("lib/ort-wasm-simd-threaded.mjs"),
-  wasm: chrome.runtime.getURL("lib/ort-wasm-simd-threaded.wasm"),
-};
-// Several threads need a cross-origin-isolated page, which an extension page isn't.
-env.backends.onnx.wasm.numThreads = 1;
+// The search page: embeds any saves still missing a vector, then ranks your
+// saves by how close in meaning they are to what you type.
+import { loadModel, embedSaves, openVectors, putVectors, idb } from "./embed.js";
 
 const text = document.getElementById("text");
 const button = document.getElementById("search");
@@ -21,14 +8,9 @@ const status = document.getElementById("status");
 const results = document.getElementById("results");
 const more = document.getElementById("more");
 
-// "q8" = the 8-bit version of the weights: 118 MB instead of 470 MB, nearly the same quality.
 const started = performance.now();
-const embed = await pipeline("feature-extraction", MODEL, {
-  dtype: "q8",
-  device: "wasm",
-  progress_callback: (p) => {
-    if (p.status === "progress") status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`;
-  },
+const embed = await loadModel((p) => {
+  if (p.status === "progress") status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`;
 });
 status.textContent = `Model ready in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
 button.disabled = false;
@@ -44,17 +26,12 @@ button.addEventListener("click", run);
 more.addEventListener("click", showMore);
 text.addEventListener("keydown", (e) => e.key === "Enter" && run());
 
-// Each enriched save gets its 384 numbers, kept in IndexedDB by the save's
-// "source:id": it stores them as raw numbers with no 10 MB cap, and
-// chrome.storage.local stays light for the popup and background, which read
-// every save. The save itself only gets `embedded: true`. Only enriched saves:
-// one embedded from its title alone would never be redone once its description
-// arrived. A save is embedded again when re-importing has dropped its flag, or
-// when its vector is missing, since the browser may clear IndexedDB when the
-// disk is full; the saves stay the source the vectors are rebuilt from.
-const EMBED_BATCH = 32;
+// Saves enriched since the last import are usually embedded already, by the
+// invisible page background.js opens; this catches any it missed. The lock
+// is shared by every page of the extension: if that page is still embedding,
+// this waits for it, then finds nothing left, instead of doing the same saves.
 await moveEmbeddingsOffSaves();
-await embedSaves();
+await navigator.locks.request("embedding", embedMissing);
 library = await loadLibrary();
 
 // Opened from the popup's search box: run what was typed there.
@@ -64,26 +41,20 @@ if (q) {
   run();
 }
 
-async function embedSaves() {
+async function embedMissing() {
   const { saves = {} } = await chrome.storage.local.get("saves");
-  const stored = new Set(await idb(db.transaction("vectors").objectStore("vectors").getAllKeys()));
-  const keys = Object.keys(saves).filter((k) => saves[k].enriched && (!saves[k].embedded || !stored.has(k)));
   const ready = status.textContent;
+  const count = await embedSaves(embed, db, saves, markEmbedded, (done, total) => {
+    status.textContent = `Embedding your saves: ${done} / ${total}`;
+  });
+  status.textContent = count ? `${ready} Embedded ${count} saves.` : ready;
+}
 
-  for (let i = 0; i < keys.length; i += EMBED_BATCH) {
-    status.textContent = `Embedding your saves: ${i} / ${keys.length}`;
-    const batch = keys.slice(i, i + EMBED_BATCH);
-    const output = await embed(batch.map((k) => passage(saves[k])), { pooling: "mean", normalize: true });
-    // One flat list of batch × 384 numbers; row j is save j's vector.
-    const size = output.dims[1];
-    await putVectors(batch.map((key, j) => [key, output.data.slice(j * size, (j + 1) * size)]));
-
-    // Re-read saves just before writing, so a playlist stored meanwhile isn't lost.
-    const { saves: latest = {} } = await chrome.storage.local.get("saves");
-    for (const key of batch) if (latest[key]) latest[key].embedded = true;
-    await chrome.storage.local.set({ saves: latest });
-  }
-  status.textContent = keys.length ? `${ready} Embedded ${keys.length} saves.` : ready;
+// Re-read saves just before writing, so a playlist stored meanwhile isn't lost.
+async function markEmbedded(keys) {
+  const { saves: latest = {} } = await chrome.storage.local.get("saves");
+  for (const key of keys) if (latest[key]) latest[key].embedded = true;
+  await chrome.storage.local.set({ saves: latest });
 }
 
 // One-time clean-up: earlier versions kept the numbers on each save or under
@@ -96,7 +67,7 @@ async function moveEmbeddingsOffSaves() {
     ...keys.map((k) => [k, saves[k].embedding]),
   ].map(([key, numbers]) => [key, Float32Array.from(numbers)]);
   if (!entries.length) return;
-  await putVectors(entries);
+  await putVectors(db, entries);
   for (const key of keys) {
     saves[key].embedded = true;
     delete saves[key].embedding;
@@ -105,43 +76,11 @@ async function moveEmbeddingsOffSaves() {
   await chrome.storage.local.remove("embeddings");
 }
 
-// IndexedDB storage for the vectors: one table, "vectors", save key →
-// Float32Array. It only keeps them; run() does the comparing.
-function openVectors() {
-  const request = indexedDB.open("saveandread", 1);
-  request.onupgradeneeded = () => request.result.createObjectStore("vectors");
-  return idb(request);
-}
-
-function putVectors(entries) {
-  const tx = db.transaction("vectors", "readwrite");
-  for (const [key, vector] of entries) tx.objectStore("vectors").put(vector, key);
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
 async function loadLibrary() {
   const { saves = {} } = await chrome.storage.local.get("saves");
   const store = db.transaction("vectors").objectStore("vectors");
   const [keys, vectors] = await Promise.all([idb(store.getAllKeys()), idb(store.getAll())]);
   return { saves, vectors: new Map(keys.map((key, i) => [key, vectors[i]])) };
-}
-
-// IndexedDB answers with events; this turns one request into a promise.
-function idb(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-// What a save means, as e5 reads it: title, channel and the start of the
-// description. The rest of a description is mostly links and sponsors.
-function passage(save) {
-  const parts = [save.title, save.channel, (save.description || "").slice(0, 300)];
-  return `passage: ${parts.filter(Boolean).join("\n")}`;
 }
 
 async function run() {

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "SaveAndRead",
-  "version": "0.2.0",
+  "version": "0.9.0",
   "description": "Collects what you save on YouTube and LinkedIn so you can learn from it.",
-  "permissions": ["storage", "alarms"],
+  "permissions": ["storage", "alarms", "offscreen"],
   "action": {
     "default_title": "SaveAndRead",
     "default_popup": "popup.html"

@@ -51,6 +51,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // The popup saved a YouTube API key: fetch details for every save that lacks them.
   if (message.type === "enrich") enrich();
 
+  // The invisible embedding page asks for the saves, reports which ones now
+  // have a vector, and says when it's done so it can be closed.
+  if (message.type === "embed-get-saves") {
+    chrome.storage.local.get("saves").then(({ saves = {} }) => sendResponse(saves));
+    return true;
+  }
+  if (message.type === "embed-mark") {
+    markEmbedded(message.keys).then(() => sendResponse());
+    return true;
+  }
+  if (message.type === "embed-done") chrome.offscreen.closeDocument().catch(() => {});
+
   if (message.type === "store-saves") {
     storeSaves(message.items).then((total) => {
       sendResponse({ total });
@@ -141,7 +153,7 @@ const BATCH = 50;
 let enriching = null; // one run at a time; a second call waits for the first
 
 function enrich() {
-  enriching ??= runEnrich().finally(() => (enriching = null));
+  enriching ??= runEnrich().then(embedNew).finally(() => (enriching = null));
   return enriching;
 }
 
@@ -181,6 +193,25 @@ async function runEnrich() {
     }
     await chrome.storage.local.set({ saves: latest, enrichError: "" });
   }
+}
+
+// Once saves are enriched, embed them right away in an invisible page:
+// the model can't run here, since Chrome stops this script after ~30
+// seconds without events, and embedding many saves takes minutes.
+// Only one such page can be open; if it already is, it carries on.
+async function embedNew() {
+  const { saves = {} } = await chrome.storage.local.get("saves");
+  if (!Object.values(saves).some((s) => s.enriched && !s.embedded)) return;
+  await chrome.offscreen
+    .createDocument({ url: "offscreen.html", reasons: ["WORKERS"], justification: "Runs the embedding model on new saves" })
+    .catch(() => {});
+}
+
+// Re-read saves just before writing, so a playlist stored meanwhile isn't lost.
+async function markEmbedded(keys) {
+  const { saves: latest = {} } = await chrome.storage.local.get("saves");
+  for (const key of keys) if (latest[key]) latest[key].embedded = true;
+  await chrome.storage.local.set({ saves: latest });
 }
 
 // "PT1H8M53S" → 4133
