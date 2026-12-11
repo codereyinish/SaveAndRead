@@ -1,6 +1,6 @@
 # Decisions
 
-✅ chosen · ❌ turned down — with the one-line reason.
+✅ chosen · ❌ turned down · ⏸ later, if needed — with the one-line reason.
 
 ```
 How do we get the saves?
@@ -14,13 +14,45 @@ How do we get the saves?
     ├── YouTube Watch Later
     │   ├── ❌ read ytInitialData — holds only the first 100 videos
     │   └── ✅ scroll to the end, then read the page HTML — has all of them
+    ├── YouTube playlists (named playlists are often the best-curated saves)
+    │   ├── ❌ open each video — one page load per video, looks like a bot
+    │   ├── ✅ one playlist page at a time, same scroll-and-read
+    │   ├── ❌ import all playlists blindly — 223 playlists, mostly gym and recipes
+    │   ├── ✅ "This playlist" + a playlist checklist (ticks remembered)
+    │   │   ├── ❌ checklist on its own page — one more place to go
+    │   │   └── ✅ checklist inside the popup, scrollable, with covers
+    │   ├── ✅ covers built from each playlist's first video — YouTube only loads
+    │   │      tile images as they scroll into view, so many came back blank
+    │   ├── ❌ expand a playlist to peek at its videos — cramped in a popup, and
+    │   │      needs youtube.com access; cover + name is enough to recognise one
+    │   ├── ✅ Stop button; closing the import tab also stops it
+    │   ├── ✅ a video in several playlists = one save listing every playlist name
+    │   ├── ✅ Shorts recorded too, tagged type: "short"
+    │   │   └── ✅ read only from their grid tiles — the header's Play all
+    │   │          button also links to the first Short
+    │   └── ✅ multi-playlist imports skip per-playlist downloads — would flood Downloads
     └── LinkedIn saved posts
         ├── ❌ extension scrolls by itself — automation can get accounts restricted
         └── ✅ you scroll, extension only reads — looks like normal browsing
 
 How much access does the extension get?
-└── ✅ the minimum: only the Watch Later page; saves files like a download link,
-       so no "downloads" permission
+├── ✅ content scripts only on YouTube playlist pages and your Playlists page;
+│      saves files like a download link, so no "downloads" permission
+└── ✅ "storage" — keeps saves (and later, vectors) inside the extension
+
+Where does the data live?
+├── ❌ localStorage — belongs to the website the script runs on, and the
+│      background worker can't reach it
+├── ❌ chrome.storage.sync — follows your Google account, but holds 100 KB
+├── ❌ our own server — saves leave your machine, someone pays for hosting
+├── ✅ chrome.storage.local → saves — on disk in the Chrome profile, survives
+│      quitting Chrome, 10 MB (~1.5 MB with descriptions)
+├── ✅ chrome.storage.session → the import in progress — wiped on quit, so an
+│      import never restarts by itself
+├── ✅ IndexedDB → vectors — stores number arrays as-is; rebuilt from saves
+│      if lost, so saves stay the single source of truth
+└── ⏸ sync across devices through Google Drive's hidden app folder —
+       only once a second device is in use
 
 What does the user get?
 ├── ❌ a search box — still leaves the sorting to you
@@ -31,6 +63,22 @@ How do we build the plan?
 │      burns free limits, breaks as the library grows
 └── ✅ two steps
     ├── 1. FIND matches by meaning → embedding model
+    │   ├── What text represents a save?
+    │   │   ├── ✅ title + channel — one save = one chunk, no splitting
+    │   │   └── ✅ + start of the description — titles alone are thin
+    │   │       ├── ✅ fetched from the YouTube Data API after each import,
+    │   │       │      50 videos a call, user's own free key (~21 calls for 1,002)
+    │   │       ├── ❌ open each video page — slow, looks like a bot
+    │   │       ├── ✅ only the first ~300 characters embedded — the rest is
+    │   │       │      mostly links and sponsors, which blur the meaning
+    │   │       └── evaluation compares title only / +300 chars / full description
+    │   ├── Requests like "Hindi, under 20 min"
+    │   │   ├── ❌ leave it to the embedding — it is bad at yes/no facts
+    │   │   ├── ✅ hybrid: the request becomes topic + filters; filters drop
+    │   │   │      saves, the embedding ranks the rest
+    │   │   ├── ✅ language, upload date, length in seconds from the same API call
+    │   │   ├── ⏸ guess language from the title's script when the API leaves it blank
+    │   │   └── ⏸ presenter gender, transcripts — not in any metadata
     │   ├── ❌ bge-small-en — English only (29 of 982 titles are Hindi/Nepali)
     │   ├── ❌ all-MiniLM — weaker at search
     │   ├── ⏸ EmbeddingGemma — more accurate but ~2× the size; backup if e5 misses

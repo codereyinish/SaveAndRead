@@ -47,8 +47,8 @@ only the newest items and stops at the first one it already has.
 
 ## Privacy
 
-- The extension runs only on your YouTube Watch Later page, and nowhere else
-  on YouTube.
+- The extension runs only on YouTube playlist pages and your Playlists page,
+  and nowhere else on YouTube.
 - It reads page content only — never cookies or passwords.
 - Everything stays on your machine.
 - The code is open, so you can check all of the above.
@@ -69,5 +69,15 @@ only the newest items and stops at the first one it already has.
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked** and choose the `extension/` folder.
-3. Click the SaveAndRead icon and choose **YouTube Watch Later**. The extension
-   opens your Watch Later page, scrolls through it, and downloads `saves.json`.
+3. Click the SaveAndRead icon and choose:
+   - **YouTube Watch Later** — opens Watch Later, scrolls through it, and
+     downloads `saves.json`.
+   - **This playlist** — imports the playlist open in the current tab.
+   - **Your playlists** — a scrollable list of every playlist with its cover
+     and a checkbox. **↻ Refresh** reads them from your Playlists page; tick
+     the ones you want and **Import selected** imports them one by one. Your
+     ticks are remembered.
+   - **Stop import** — ends a running import; what was imported is kept.
+
+   Each import closes its tab when done. A video found in several playlists is
+   stored once, with every playlist name. Shorts are recorded too.

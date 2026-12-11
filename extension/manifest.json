@@ -3,6 +3,7 @@
   "name": "SaveAndRead",
   "version": "0.2.0",
   "description": "Collects what you save on YouTube and LinkedIn so you can learn from it.",
+  "permissions": ["storage"],
   "action": {
     "default_title": "SaveAndRead",
     "default_popup": "popup.html"
@@ -12,7 +13,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/playlist?list=WL*"],
+      "matches": ["https://www.youtube.com/playlist?list=*", "https://www.youtube.com/feed/playlists*"],
       "js": ["youtube.js"]
     }
   ]

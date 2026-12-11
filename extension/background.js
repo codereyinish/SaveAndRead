@@ -2,21 +2,176 @@
 // it receives messages from the popup and from youtube.js running in a tab.
 
 const WATCH_LATER_URL = "https://www.youtube.com/playlist?list=WL";
+const PLAYLISTS_URL = "https://www.youtube.com/feed/playlists";
 
-// The tab we opened for an import. Visiting Watch Later on your own
+// How long the "done" strip stays visible before the tab closes or moves on.
+const DONE_PAUSE_MS = 2000;
+
+// The tab we opened for an import. Visiting a playlist on your own
 // does not start an import; only a tab opened from the popup does.
-let importTabId = null;
+// Kept in chrome.storage.session rather than a variable: Chrome stops this
+// script after ~30 seconds without events, and a long import outlasts that.
+const getImport = async () => (await chrome.storage.session.get("import")).import || {};
+const setImport = (state) => chrome.storage.session.set({ import: state });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "start-youtube-import") {
     chrome.tabs.create({ url: WATCH_LATER_URL }, (tab) => {
-      importTabId = tab.id;
+      setImport({ tabId: tab.id });
+    });
+  }
+
+  // "↻ Refresh" in the popup: open your Playlists page to list them.
+  if (message.type === "refresh-playlists") {
+    chrome.tabs.create({ url: PLAYLISTS_URL }, (tab) => {
+      setImport({ tabId: tab.id });
+    });
+  }
+
+  // Then import the ones you ticked, one by one, in a single tab.
+  if (message.type === "import-selected") {
+    const urls = message.ids.map((id) => `https://www.youtube.com/playlist?list=${id}`);
+    chrome.tabs.create({ url: urls[0] }, (tab) => {
+      setImport({ tabId: tab.id, all: true, urls, done: 0 });
+    });
+  }
+
+  if (message.type === "stop-import") {
+    getImport().then((state) => {
+      setImport({});
+      if (state.tabId) chrome.tabs.remove(state.tabId).catch(() => {});
     });
   }
 
   if (message.type === "should-import") {
-    const isImportTab = sender.tab?.id === importTabId;
-    if (isImportTab) importTabId = null;
-    sendResponse({ import: isImportTab });
+    getImport().then((state) => {
+      const isImportTab = sender.tab?.id === state.tabId;
+      const progress = state.all && state.urls.length ? `${state.done + 1} of ${state.urls.length}` : undefined;
+      sendResponse({ import: isImportTab, all: state.all, progress });
+    });
+    return true; // keeps the reply channel open until getImport finishes
+  }
+
+  // The list of playlists is stored for the popup; the Playlists tab closes.
+  if (message.type === "playlists-found") {
+    chrome.storage.local.set({ playlists: message.playlists }).then(async () => {
+      await setImport({});
+      setTimeout(() => chrome.tabs.remove(sender.tab.id).catch(() => {}), DONE_PAUSE_MS);
+    });
+  }
+
+  // The popup saved a YouTube API key: fetch details for every save that lacks them.
+  if (message.type === "enrich") enrich();
+
+  if (message.type === "store-saves") {
+    storeSaves(message.items).then((total) => {
+      sendResponse({ total });
+      setTimeout(() => finishPlaylist(sender.tab.id), DONE_PAUSE_MS);
+    });
+    return true; // keeps the reply channel open until storeSaves finishes
   }
 });
+
+// Closing the import tab by hand also stops the import.
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  if ((await getImport()).tabId === tabId) setImport({});
+});
+
+// After a playlist is stored: in "All my playlists", go to the next one;
+// otherwise close the tab.
+async function finishPlaylist(tabId) {
+  const state = await getImport();
+  if (state.all && state.tabId === tabId) {
+    state.done += 1;
+    openNext(state);
+  } else {
+    if (state.tabId === tabId) await setImport({});
+    chrome.tabs.remove(tabId).catch(() => {}); // already closed if the import was stopped
+    enrich();
+  }
+}
+
+// Loads the next playlist into the import tab, or closes it after the last one.
+async function openNext(state) {
+  const url = state.urls[state.done];
+  if (url) {
+    await setImport(state);
+    chrome.tabs.update(state.tabId, { url });
+  } else {
+    await setImport({});
+    chrome.tabs.remove(state.tabId);
+    enrich();
+  }
+}
+
+// Saves live in chrome.storage.local, keyed by "source:id", so importing
+// the same video twice updates it instead of adding a copy. A video found
+// in several playlists keeps every playlist name.
+async function storeSaves(items) {
+  const { saves = {} } = await chrome.storage.local.get("saves");
+  for (const item of items) {
+    const key = `${item.source}:${item.id}`;
+    const playlists = new Set([...(saves[key]?.playlists || []), ...item.playlists]);
+    saves[key] = { ...item, playlists: [...playlists] };
+  }
+  await chrome.storage.local.set({ saves });
+  return Object.keys(saves).length;
+}
+
+// The playlist page has no descriptions, so they come from the YouTube Data API,
+// with the key you saved in the popup: 50 videos per request, 1 unit each of
+// the 10,000 free units a day. Each save gains description, tags, language,
+// published and seconds, and is marked enriched so it is never asked for again.
+// Deleted or private videos come back empty; they are marked enriched too.
+const VIDEOS_API = "https://www.googleapis.com/youtube/v3/videos";
+const BATCH = 50;
+let enriching = null; // one run at a time; a second call waits for the first
+
+function enrich() {
+  enriching ??= runEnrich().finally(() => (enriching = null));
+  return enriching;
+}
+
+async function runEnrich() {
+  const { youtubeKey, saves = {} } = await chrome.storage.local.get(["youtubeKey", "saves"]);
+  if (!youtubeKey) return;
+  const ids = Object.values(saves)
+    .filter((s) => s.source === "youtube" && !s.enriched)
+    .map((s) => s.id);
+
+  for (let i = 0; i < ids.length; i += BATCH) {
+    const batch = ids.slice(i, i + BATCH);
+    const url = `${VIDEOS_API}?part=snippet,contentDetails&id=${batch.join(",")}&key=${youtubeKey}`;
+    const response = await fetch(url);
+    const body = await response.json();
+    if (!response.ok) {
+      // Bad key, API not enabled, or quota used up: say why and stop.
+      await chrome.storage.local.set({ enrichError: body.error?.message || `HTTP ${response.status}` });
+      return;
+    }
+    const found = new Map(body.items.map((v) => [v.id, v]));
+
+    // Re-read saves just before writing, so a playlist stored meanwhile isn't lost.
+    const { saves: latest = {} } = await chrome.storage.local.get("saves");
+    for (const id of batch) {
+      const save = latest[`youtube:${id}`];
+      if (!save) continue;
+      const video = found.get(id);
+      if (video) {
+        save.description = video.snippet.description || "";
+        save.tags = video.snippet.tags || [];
+        save.language = video.snippet.defaultAudioLanguage || video.snippet.defaultLanguage || "";
+        save.published = video.snippet.publishedAt.slice(0, 10);
+        save.seconds = toSeconds(video.contentDetails.duration);
+      }
+      save.enriched = true;
+    }
+    await chrome.storage.local.set({ saves: latest, enrichError: "" });
+  }
+}
+
+// "PT1H8M53S" → 4133
+function toSeconds(duration) {
+  const [, d = 0, h = 0, m = 0, s = 0] = duration.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/) || [];
+  return ((+d * 24 + +h) * 60 + +m) * 60 + +s;
+}

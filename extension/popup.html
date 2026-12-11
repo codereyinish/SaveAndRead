@@ -3,14 +3,62 @@
 <head>
   <meta charset="utf-8">
   <style>
-    body { width: 240px; margin: 0; padding: 16px; font: 14px system-ui, sans-serif; }
+    body { width: 360px; margin: 0; padding: 16px; font: 14px system-ui, sans-serif; color: #1a1a1a; }
     h1 { font-size: 15px; margin: 0 0 12px; }
-    button { width: 100%; padding: 8px; font: inherit; cursor: pointer; }
+    h2 { font-size: 14px; margin: 0; }
+    button { padding: 8px; font: inherit; cursor: pointer; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .row button { flex: 1; }
+    .head { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; }
+    .head button, .links button { padding: 2px 6px; font-size: 13px; }
+    #filter { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; margin-bottom: 6px; }
+    .links { display: flex; gap: 6px; margin-bottom: 6px; }
+    #list { max-height: 300px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; }
+    #list label { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-bottom: 1px solid #eee; cursor: pointer; }
+    #list label:last-child { border-bottom: none; }
+    #list label[hidden] { display: none; }
+    .thumb { width: 48px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 3px; background: #eee; flex: none; }
+    .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .count { color: #666; font-variant-numeric: tabular-nums; }
+    #summary { margin: 8px 0; color: #444; }
+    #status { margin: 8px 0 0; color: #555; }
+    #status:empty { display: none; }
+    #key { flex: 1; padding: 6px 8px; font: inherit; }
+    #details { color: #444; }
   </style>
 </head>
 <body>
   <h1>Import your saves</h1>
-  <button id="youtube">YouTube Watch Later</button>
-  <script src="popup.js"></script>
+  <div class="row">
+    <button id="youtube">YouTube Watch Later</button>
+    <button id="this-playlist">This playlist</button>
+  </div>
+
+  <div class="head">
+    <h2>Your playlists</h2>
+    <button id="refresh">↻ Refresh</button>
+  </div>
+  <input id="filter" placeholder="Filter by name">
+  <div class="links">
+    <button id="all">Select all</button>
+    <button id="none">Select none</button>
+  </div>
+  <div id="list"></div>
+  <div id="summary"></div>
+  <div class="row">
+    <button id="import">Import selected</button>
+    <button id="stop">Stop import</button>
+  </div>
+  <p id="status"></p>
+
+  <div class="head">
+    <h2>Video details</h2>
+  </div>
+  <div class="row">
+    <input id="key" type="password" placeholder="YouTube API key">
+    <button id="save-key">Save</button>
+  </div>
+  <div id="details"></div>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>
