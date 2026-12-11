@@ -38,8 +38,11 @@ document.getElementById("refresh").addEventListener("click", () => {
 
 // Your playlists, as last read from YouTube. Ticks are saved the moment
 // you click, so nothing is lost when the popup closes.
-const { playlists = [], chosen = [] } = await chrome.storage.local.get(["playlists", "chosen"]);
+const { playlists = [], chosen = [], saves = {} } = await chrome.storage.local.get(["playlists", "chosen", "saves"]);
 const ticked = new Set(chosen);
+// A playlist counts as imported once any save lists it. Saves keep playlist
+// names, not ids, so rows are matched by name.
+const imported = new Set(Object.values(saves).flatMap((s) => s.playlists || []));
 
 if (!playlists.length) list.textContent = "Click ↻ Refresh to load your playlists.";
 
@@ -68,7 +71,14 @@ for (const p of playlists) {
   count.className = "count";
   count.textContent = p.count === null ? "" : p.count.toLocaleString();
 
-  row.append(box, thumb, name, count);
+  row.append(box, thumb, name);
+  if (imported.has(p.name)) {
+    const mark = document.createElement("span");
+    mark.className = "imported";
+    mark.textContent = "imported";
+    row.append(mark);
+  }
+  row.append(count);
   list.append(row);
 }
 
