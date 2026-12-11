@@ -155,6 +155,17 @@ How do we build the plan?
     │       │      vector is rebuilt, so the numbers always follow the saves
     │       ├── ✅ only enriched saves are embedded — a title-only embedding
     │       │      would never be redone once the description arrived
+    │       ├── When saves get embedded
+    │       │   ├── ❌ only when the search page opens — new saves wait, and
+    │       │   │      the first search after a big import waits minutes
+    │       │   ├── ❌ in background.js — Chrome stops it after ~30 s idle,
+    │       │   │      and a large run takes minutes
+    │       │   └── ✅ right after enrichment, in an invisible offscreen page
+    │       │          that closes when done; it has no chrome.storage, so it
+    │       │          gets the saves from background.js by message. The
+    │       │          search page still embeds anything missed, after
+    │       │          waiting on a shared lock (navigator.locks), so the two
+    │       │          pages never embed the same saves at once
     │       ├── ✅ the query is compared with every save by dot product —
     │       │      ~1,000 saves take a few milliseconds
     │       ├── ❌ vector database — its index only pays off at hundreds of
