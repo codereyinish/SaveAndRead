@@ -68,6 +68,25 @@ How do we build the plan?
     │   │   └── ✅ + start of the description — titles alone are thin
     │   │       ├── ✅ fetched from the YouTube Data API after each import,
     │   │       │      50 videos a call, user's own free key (~21 calls for 1,002)
+    │   │       │   ├── ✅ API key — video details are public, so no sign-in
+    │   │       │   ├── ❌ OAuth — only needed for a user's private data
+    │   │       │   ├── ❌ service account — for servers; there is none
+    │   │       │   ├── ✅ key typed into the popup, kept in chrome.storage.local,
+    │   │       │   │      restricted to the YouTube Data API in the console
+    │   │       │   ├── ❌ one shared key inside the extension — anyone can read
+    │   │       │   │      it from the extension's files and use up its quota
+    │   │       │   ├── ⏸ for a public release: a small relay server (e.g. a
+    │   │       │   │      Cloudflare Worker) holds one key, so users need none;
+    │   │       │   │      10,000 free units a day cover ~500,000 videos; video
+    │   │       │   │      ids pass through it, saves and searches stay local
+    │   │       │   ├── ✅ runs when the key is saved and after every import,
+    │   │       │   │      only for saves not yet enriched
+    │   │       │   ├── ✅ deleted or private videos marked enriched too —
+    │   │       │   │      otherwise they'd be asked for on every run
+    │   │       │   ├── ✅ re-importing a save drops its details and enrich
+    │   │       │   │      fetches them again — a few units, simpler code
+    │   │       │   └── ⏸ take the title from the API too — would repair a
+    │   │       │          title the page reader gets wrong without a re-import
     │   │       ├── ❌ open each video page — slow, looks like a bot
     │   │       ├── ✅ only the first ~300 characters embedded — the rest is
     │   │       │      mostly links and sponsors, which blur the meaning
@@ -82,8 +101,27 @@ How do we build the plan?
     │   ├── ❌ bge-small-en — English only (29 of 982 titles are Hindi/Nepali)
     │   ├── ❌ all-MiniLM — weaker at search
     │   ├── ⏸ EmbeddingGemma — more accurate but ~2× the size; backup if e5 misses
-    │   └── ✅ multilingual-e5-small — trained for search, ~100 languages,
-    │          ~120 MB, runs in Chrome: free, private, offline
+    │   ├── ✅ multilingual-e5-small — trained for search, ~100 languages,
+    │   │      ~120 MB, runs in Chrome: free, private, offline
+    │   └── Where the embeddings live and how matches are found
+    │       ├── ❌ on each save — the popup and background read every save,
+    │       │      and the numbers made each one ~5× heavier
+    │       ├── ❌ under their own key in chrome.storage.local — stored as
+    │       │      text, ~7.7 KB a save, so 1,230 saves passed its 10 MB cap
+    │       ├── ✅ in IndexedDB, as the storage choice above says, by the save's
+    │       │      "source:id" — ~1.5 KB a save; the save gets only
+    │       │      `embedded: true`, which re-importing drops, and a missing
+    │       │      vector is rebuilt, so the numbers always follow the saves
+    │       ├── ✅ only enriched saves are embedded — a title-only embedding
+    │       │      would never be redone once the description arrived
+    │       ├── ✅ the query is compared with every save by dot product —
+    │       │      ~1,000 saves take a few milliseconds
+    │       ├── ❌ vector database — its index only pays off at hundreds of
+    │       │      thousands of items, and it needs a server: no longer free,
+    │       │      private or offline
+    │       └── ⏸ run the model in a Web Worker — a large embedding run
+    │              freezes the search page and the popup, since they share
+    │              one thread; worth it if big imports make that annoying
     └── 2. ORDER the top ~40 into a plan → chat model
         ├── ❌ drive free ChatGPT/Claude accounts — against their terms,
         │      can get accounts flagged
