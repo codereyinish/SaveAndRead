@@ -1,6 +1,6 @@
 # SaveAndRead
 
-Turns what you have already saved into a study plan.
+Search everything you have saved, by meaning.
 
 ## The problem
 
@@ -11,13 +11,9 @@ than the learning itself.
 
 ## What it does
 
-You type a goal, such as *"I want to learn AI agents, I know a bit"*, and get
-back a short, ordered study plan built only from your own saves:
-
-- the relevant items, ordered from basic to advanced
-- material below your level skipped
-- each item linked to the original video or post
-- topics your saves don't cover flagged as gaps
+You type what you're after, such as *"learn AI agents"*, and get back your
+own saves closest in meaning, even when they share no words with what you
+typed. Each result links to the original video or post.
 
 ## How saves get in
 
@@ -60,10 +56,9 @@ only the newest items and stops at the first one it already has.
 | 1 | Extension skeleton | Done |
 | 2 | Import YouTube Watch Later to `saves.json` | Done |
 | 3 | Import LinkedIn saved posts to `saves.json` | Next |
-| 4 | Build a study plan from `saves.json` and judge whether it is useful | |
-| 5 | Server, database and search by meaning | |
-| 6 | Capture new saves when you click Save | |
-| 7 | Sync across devices, including phone | |
+| 4 | Search by meaning, on your machine | Done |
+| 5 | Capture new saves when you click Save | |
+| 6 | Sync across devices, including phone | |
 
 ## Run the extension
 
