@@ -1,5 +1,5 @@
 // The extension's own script. It never sees page content directly;
-// it receives messages from the popup and from youtube.js running in a tab.
+// it receives messages from the popup and from youtube.js or linkedin.js running in a tab.
 
 const PLAYLISTS_URL = "https://www.youtube.com/feed/playlists";
 
@@ -70,6 +70,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
     return true; // keeps the reply channel open until storeSaves finishes
   }
+
+  // Posts read from your LinkedIn Saved posts page. Unlike a playlist import,
+  // the tab is yours and stays open: more posts come as you click
+  // "Show more results".
+  if (message.type === "store-posts") {
+    storeSaves(message.items).then((total) => sendResponse({ total }));
+    return true;
+  }
 });
 
 // Imports the playlists with these ids, one by one, in a single tab.
@@ -130,13 +138,15 @@ async function openNext(state) {
 // in several playlists keeps every playlist name. A video whose title is
 // unchanged keeps what enrichment and embedding added, so re-importing a
 // playlist only fetches and embeds the videos that are new or renamed.
+// A LinkedIn post has no title or playlist: it keeps its embedding while
+// its text is unchanged.
 async function storeSaves(items) {
   const { saves = {} } = await chrome.storage.local.get("saves");
   for (const item of items) {
     const key = `${item.source}:${item.id}`;
-    const playlists = new Set([...(saves[key]?.playlists || []), ...item.playlists]);
+    const playlists = new Set([...(saves[key]?.playlists || []), ...(item.playlists || [])]);
     const old = saves[key];
-    const kept = old && old.title === item.title ? old : {};
+    const kept = old && old.title === item.title && old.text === item.text ? old : {};
     saves[key] = { ...kept, ...item, playlists: [...playlists] };
   }
   await chrome.storage.local.set({ saves });

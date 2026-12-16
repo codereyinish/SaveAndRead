@@ -171,3 +171,60 @@ How does search find saves by meaning?
                freezes the search page and the popup, since they share
                one thread; worth it if big imports make that annoying
 ```
+
+## How the LinkedIn import reads posts
+
+Chrome runs `linkedin.js` on the Saved posts page only (`manifest.json`):
+```json
+"matches": ["https://www.linkedin.com/my-items/saved-posts/*"]
+```
+
+**Find posts by their id, not their class.** Class names are hashes the
+build regenerates every release. The id attribute's value is the post's
+database id, the same every visit.
+```js
+const POSTS = "[data-chameleon-result-urn]";   // "urn:li:activity:7538…"
+```
+
+**Read each post once.** `seen` holds the ids already read on this visit;
+the storage key `linkedin:<id>` stops duplicates across visits.
+```js
+const boxes = [...document.querySelectorAll(POSTS)].filter((box) => !seen.has(postId(box)));
+```
+
+**Catch new posts.** The page shows 10, then a "Show more results" button
+you click; after ~250 saves it loads more as you scroll instead. Either way
+boxes get added, and the observer reads them.
+```js
+new MutationObserver(readNew).observe(document.body, { childList: true, subtree: true });
+```
+
+**One post becomes one save.** The text is the longest `<p>`; the other
+holds the post's age. The `<p>` already holds the whole post: "…see more"
+only un-hides lines cut off on screen (10 posts read before and after a
+click matched), so nothing is clicked.
+```js
+{ source: "linkedin", id, author, text,
+  url: `https://www.linkedin.com/feed/update/urn:li:activity:${id}` }
+```
+
+**Two kinds of save.** The urn says which: `urn:li:activity:` is a post;
+`urn:li:article:` is a link saved from elsewhere (a PDF, a course page),
+whose box holds a title and a website instead of an author and text. Both
+are keyed by the number after the last `:`, and get `type: "post"` or
+`type: "link"`, like YouTube's `"video"` / `"short"`.
+
+**Date from the id.** A post id holds its creation time: drop its last 22
+binary digits and the rest is milliseconds since 1970 (Snowflake-style ids).
+```js
+new Date(Number(BigInt(id) >> 22n))   // 7538694416564322305 → 2026-12-15
+```
+A link's id isn't a time (some decode to 2033), so links have no date.
+
+**One bad box can't stop the import.** `reading` is reset in `finally`:
+the first version threw on a link's id, stayed "busy", and silently
+skipped every batch after it.
+
+**Say when the page changes.** No post boxes after 15 s → the strip reads
+"found 0 posts — LinkedIn may have changed this page", not a silent empty
+import.
