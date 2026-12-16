@@ -91,95 +91,83 @@ How are saves held so one can be found by its id?
        the planned check for new videos asks "is this id saved?" per video
 
 What does the user get?
-├── ❌ a search box — still leaves the sorting to you
-└── ✅ a study plan: your own saves, picked and ordered basic → advanced, gaps flagged
+└── ✅ a search box — type anything, get your saves closest in meaning
 
-How do we build the plan?
-├── ❌ send every title to a chat model — slow, varies run to run,
-│      burns free limits, breaks as the library grows
-└── ✅ two steps
-    ├── 1. FIND matches by meaning → embedding model
-    │   ├── What text represents a save?
-    │   │   ├── ✅ title + channel — one save = one chunk, no splitting
-    │   │   └── ✅ + start of the description — titles alone are thin
-    │   │       ├── ✅ fetched from the YouTube Data API after each import,
-    │   │       │      50 videos a call, user's own free key (~21 calls for 1,002)
-    │   │       │   ├── ✅ API key — video details are public, so no sign-in
-    │   │       │   ├── ❌ OAuth — only needed for a user's private data
-    │   │       │   ├── ❌ service account — for servers; there is none
-    │   │       │   ├── ✅ key typed into the popup, kept in chrome.storage.local,
-    │   │       │   │      restricted to the YouTube Data API in the console
-    │   │       │   ├── ❌ one shared key inside the extension — anyone can read
-    │   │       │   │      it from the extension's files and use up its quota
-    │   │       │   ├── ⏸ for a public release: a small relay server (e.g. a
-    │   │       │   │      Cloudflare Worker) holds one key, so users need none;
-    │   │       │   │      10,000 free units a day cover ~500,000 videos; video
-    │   │       │   │      ids pass through it, saves and searches stay local
-    │   │       │   ├── ✅ runs when the key is saved and after every import,
-    │   │       │   │      only for saves not yet enriched
-    │   │       │   ├── ✅ deleted or private videos marked enriched too —
-    │   │       │   │      otherwise they'd be asked for on every run
-    │   │       │   ├── ❌ re-importing a save drops its details — every video
-    │   │       │   │      in the playlist is fetched and embedded again, minutes
-    │   │       │   │      of work for a handful of new videos
-    │   │       │   ├── ✅ re-importing keeps a save's details and embedding when
-    │   │       │   │      its title is unchanged — only new or renamed videos are
-    │   │       │   │      fetched and embedded; a description edited under the
-    │   │       │   │      same title keeps its old text
-    │   │       │   └── ⏸ take the title from the API too — would repair a
-    │   │       │          title the page reader gets wrong without a re-import
-    │   │       ├── ❌ open each video page — slow, looks like a bot
-    │   │       ├── ✅ only the first ~300 characters embedded — the rest is
-    │   │       │      mostly links and sponsors, which blur the meaning
-    │   │       └── evaluation compares title only / +300 chars / full description
-    │   ├── Requests like "Hindi, under 20 min"
-    │   │   ├── ❌ leave it to the embedding — it is bad at yes/no facts
-    │   │   ├── ✅ hybrid: the request becomes topic + filters; filters drop
-    │   │   │      saves, the embedding ranks the rest
-    │   │   ├── ✅ language, upload date, length in seconds from the same API call
-    │   │   ├── ⏸ guess language from the title's script when the API leaves it blank
-    │   │   └── ⏸ presenter gender, transcripts — not in any metadata
-    │   ├── ❌ bge-small-en — English only (29 of 982 titles are Hindi/Nepali)
-    │   ├── ❌ all-MiniLM — weaker at search
-    │   ├── ⏸ EmbeddingGemma — more accurate but ~2× the size; backup if e5 misses
-    │   ├── ✅ multilingual-e5-small — trained for search, ~100 languages,
-    │   │      ~120 MB, runs in Chrome: free, private, offline
-    │   └── Where the embeddings live and how matches are found
-    │       ├── ❌ on each save — the popup and background read every save,
-    │       │      and the numbers made each one ~5× heavier
-    │       ├── ❌ under their own key in chrome.storage.local — stored as
-    │       │      text, ~7.7 KB a save, so 1,230 saves passed its 10 MB cap
-    │       ├── ✅ in IndexedDB, as the storage choice above says, by the save's
-    │       │      "source:id" — ~1.5 KB a save; the save gets only
-    │       │      `embedded: true`, which re-importing drops, and a missing
-    │       │      vector is rebuilt, so the numbers always follow the saves
-    │       ├── ✅ only enriched saves are embedded — a title-only embedding
-    │       │      would never be redone once the description arrived
-    │       ├── When saves get embedded
-    │       │   ├── ❌ only when the search page opens — new saves wait, and
-    │       │   │      the first search after a big import waits minutes
-    │       │   ├── ❌ in background.js — Chrome stops it after ~30 s idle,
-    │       │   │      and a large run takes minutes
-    │       │   └── ✅ right after enrichment, in an invisible offscreen page
-    │       │          that closes when done; it has no chrome.storage, so it
-    │       │          gets the saves from background.js by message. The
-    │       │          search page still embeds anything missed, after
-    │       │          waiting on a shared lock (navigator.locks), so the two
-    │       │          pages never embed the same saves at once
-    │       ├── ✅ the query is compared with every save by dot product —
-    │       │      ~1,000 saves take a few milliseconds
-    │       ├── ❌ vector database — its index only pays off at hundreds of
-    │       │      thousands of items, and it needs a server: no longer free,
-    │       │      private or offline
-    │       └── ⏸ run the model in a Web Worker — a large embedding run
-    │              freezes the search page and the popup, since they share
-    │              one thread; worth it if big imports make that annoying
-    └── 2. ORDER the top ~40 into a plan → chat model
-        ├── ❌ drive free ChatGPT/Claude accounts — against their terms,
-        │      can get accounts flagged
-        ├── ❌ Claude Haiku API — not free (~half a cent per plan)
-        ├── ❌ Chrome's built-in model — too small to read the matches reliably
-        └── ✅ Gemini free tier, user's own key — free, large enough
-               trade-off: Google may use free-tier content; only the
-               matched titles are sent, never the whole library
+How does search find saves by meaning?
+└── ✅ embedding model
+    ├── What text represents a save?
+    │   ├── ✅ title + channel — one save = one chunk, no splitting
+    │   └── ✅ + start of the description — titles alone are thin
+    │       ├── ✅ fetched from the YouTube Data API after each import,
+    │       │      50 videos a call, user's own free key (~21 calls for 1,002)
+    │       │   ├── ✅ API key — video details are public, so no sign-in
+    │       │   ├── ❌ OAuth — only needed for a user's private data
+    │       │   ├── ❌ service account — for servers; there is none
+    │       │   ├── ✅ key typed into the popup, kept in chrome.storage.local,
+    │       │   │      restricted to the YouTube Data API in the console
+    │       │   ├── ❌ one shared key inside the extension — anyone can read
+    │       │   │      it from the extension's files and use up its quota
+    │       │   ├── ⏸ for a public release: a small relay server (e.g. a
+    │       │   │      Cloudflare Worker) holds one key, so users need none;
+    │       │   │      10,000 free units a day cover ~500,000 videos; video
+    │       │   │      ids pass through it, saves and searches stay local
+    │       │   ├── ✅ runs when the key is saved and after every import,
+    │       │   │      only for saves not yet enriched
+    │       │   ├── ✅ deleted or private videos marked enriched too —
+    │       │   │      otherwise they'd be asked for on every run
+    │       │   ├── ❌ re-importing a save drops its details — every video
+    │       │   │      in the playlist is fetched and embedded again, minutes
+    │       │   │      of work for a handful of new videos
+    │       │   ├── ✅ re-importing keeps a save's details and embedding when
+    │       │   │      its title is unchanged — only new or renamed videos are
+    │       │   │      fetched and embedded; a description edited under the
+    │       │   │      same title keeps its old text
+    │       │   └── ⏸ take the title from the API too — would repair a
+    │       │          title the page reader gets wrong without a re-import
+    │       ├── ❌ open each video page — slow, looks like a bot
+    │       ├── ✅ only the first ~300 characters embedded — the rest is
+    │       │      mostly links and sponsors, which blur the meaning
+    │       └── evaluation compares title only / +300 chars / full description
+    ├── Requests like "Hindi, under 20 min"
+    │   ├── ❌ leave it to the embedding — it is bad at yes/no facts
+    │   ├── ✅ hybrid: the request becomes topic + filters; filters drop
+    │   │      saves, the embedding ranks the rest
+    │   ├── ✅ language, upload date, length in seconds from the same API call
+    │   ├── ⏸ guess language from the title's script when the API leaves it blank
+    │   └── ⏸ presenter gender, transcripts — not in any metadata
+    ├── ❌ bge-small-en — English only (29 of 982 titles are Hindi/Nepali)
+    ├── ❌ all-MiniLM — weaker at search
+    ├── ⏸ EmbeddingGemma — more accurate but ~2× the size; backup if e5 misses
+    ├── ✅ multilingual-e5-small — trained for search, ~100 languages,
+    │      ~120 MB, runs in Chrome: free, private, offline
+    └── Where the embeddings live and how matches are found
+        ├── ❌ on each save — the popup and background read every save,
+        │      and the numbers made each one ~5× heavier
+        ├── ❌ under their own key in chrome.storage.local — stored as
+        │      text, ~7.7 KB a save, so 1,230 saves passed its 10 MB cap
+        ├── ✅ in IndexedDB, as the storage choice above says, by the save's
+        │      "source:id" — ~1.5 KB a save; the save gets only
+        │      `embedded: true`, which re-importing drops, and a missing
+        │      vector is rebuilt, so the numbers always follow the saves
+        ├── ✅ only enriched saves are embedded — a title-only embedding
+        │      would never be redone once the description arrived
+        ├── When saves get embedded
+        │   ├── ❌ only when the search page opens — new saves wait, and
+        │   │      the first search after a big import waits minutes
+        │   ├── ❌ in background.js — Chrome stops it after ~30 s idle,
+        │   │      and a large run takes minutes
+        │   └── ✅ right after enrichment, in an invisible offscreen page
+        │          that closes when done; it has no chrome.storage, so it
+        │          gets the saves from background.js by message. The
+        │          search page still embeds anything missed, after
+        │          waiting on a shared lock (navigator.locks), so the two
+        │          pages never embed the same saves at once
+        ├── ✅ the query is compared with every save by dot product —
+        │      ~1,000 saves take a few milliseconds
+        ├── ❌ vector database — its index only pays off at hundreds of
+        │      thousands of items, and it needs a server: no longer free,
+        │      private or offline
+        └── ⏸ run the model in a Web Worker — a large embedding run
+               freezes the search page and the popup, since they share
+               one thread; worth it if big imports make that annoying
 ```
