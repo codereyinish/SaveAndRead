@@ -27,7 +27,8 @@ export function loadModel(progress_callback) {
 // chrome.storage.local stays light for the popup and background, which read
 // every save. The save itself only gets `embedded: true`. Only enriched saves:
 // one embedded from its title alone would never be redone once its description
-// arrived. A save is embedded again when re-importing has dropped its flag, or
+// arrived. A LinkedIn save has nothing to fetch, its text is already whole,
+// so it is ready as soon as it's stored. A save is embedded again when re-importing has dropped its flag, or
 // when its vector is missing, since the browser may clear IndexedDB when the
 // disk is full; the saves stay the source the vectors are rebuilt from.
 //
@@ -38,7 +39,7 @@ const EMBED_BATCH = 32;
 
 export async function embedSaves(embed, db, saves, markEmbedded, onProgress = () => {}) {
   const stored = new Set(await idb(db.transaction("vectors").objectStore("vectors").getAllKeys()));
-  const keys = Object.keys(saves).filter((k) => saves[k].enriched && (!saves[k].embedded || !stored.has(k)));
+  const keys = Object.keys(saves).filter((k) => (saves[k].enriched || saves[k].source === "linkedin") && (!saves[k].embedded || !stored.has(k)));
 
   for (let i = 0; i < keys.length; i += EMBED_BATCH) {
     onProgress(i, keys.length);
@@ -79,7 +80,13 @@ export function idb(request) {
 
 // What a save means, as e5 reads it: title, channel and the start of the
 // description. The rest of a description is mostly links and sponsors.
+// A LinkedIn post: its author and the first 1,000 characters, about 250
+// tokens, well inside e5's 512; a post states its topic early, and its tail
+// is mostly hashtags and "follow me". A saved link has only a title and site.
 function passage(save) {
-  const parts = [save.title, save.channel, (save.description || "").slice(0, 300)];
+  const parts =
+    save.type === "post" ? [save.author, save.text.slice(0, 1000)]
+    : save.type === "link" ? [save.title, save.site]
+    : [save.title, save.channel, (save.description || "").slice(0, 300)];
   return `passage: ${parts.filter(Boolean).join("\n")}`;
 }

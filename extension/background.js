@@ -75,7 +75,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // the tab is yours and stays open: more posts come as you click
   // "Show more results".
   if (message.type === "store-posts") {
-    storeSaves(message.items).then((total) => sendResponse({ total }));
+    storeSaves(message.items).then((total) => {
+      sendResponse({ total });
+      embedNew();
+    });
     return true;
   }
 });
@@ -211,7 +214,7 @@ async function runEnrich() {
 // Only one such page can be open; if it already is, it carries on.
 async function embedNew() {
   const { saves = {} } = await chrome.storage.local.get("saves");
-  if (!Object.values(saves).some((s) => s.enriched && !s.embedded)) return;
+  if (!Object.values(saves).some((s) => (s.enriched || s.source === "linkedin") && !s.embedded)) return;
   await chrome.offscreen
     .createDocument({ url: "offscreen.html", reasons: ["WORKERS"], justification: "Runs the embedding model on new saves" })
     .catch(() => {});
