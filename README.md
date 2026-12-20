@@ -24,9 +24,11 @@ logged in to.
 
 - **YouTube Watch Later** — the extension opens your Watch Later page and
   scrolls through it on its own.
-- **LinkedIn saved posts** — the extension opens your Saved page and you scroll.
-  As each post appears, the extension expands its "see more" text and reads the
-  author, text and post ID from the page.
+- **LinkedIn saved posts** — open your Saved posts page and go down it as far
+  back as you want: click "Show more results" while it's there, then keep
+  scrolling. The extension reads each save as it appears, without clicking
+  anything: a post's author, full text, date and ID, or a saved link's title
+  and website.
 
 **Later saves** are picked up when you click Save, or by a quick sync that reads
 only the newest items and stops at the first one it already has.

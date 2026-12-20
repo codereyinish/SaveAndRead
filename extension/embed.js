@@ -27,26 +27,54 @@ export function loadModel(progress_callback) {
 // chrome.storage.local stays light for the popup and background, which read
 // every save. The save itself only gets `embedded: true`. Only enriched saves:
 // one embedded from its title alone would never be redone once its description
-// arrived. A save is embedded again when re-importing has dropped its flag, or
+// arrived. A LinkedIn save has nothing to fetch, its text is already whole,
+// so it is ready as soon as it's stored. A save is embedded again when re-importing has dropped its flag, or
 // when its vector is missing, since the browser may clear IndexedDB when the
 // disk is full; the saves stay the source the vectors are rebuilt from.
+//
+// A LinkedIn post is cut into pieces (see pieces()) and keeps one vector per
+// piece, as { version, pieces: [vector, …] } under its key; the search page
+// scores it by its best piece. A post stored before the current way of
+// cutting (PIECES_VERSION) is embedded again.
 //
 // `markEmbedded(keys)` sets that flag. The search page writes it to
 // chrome.storage.local itself; the invisible page has no chrome.storage,
 // so it asks background.js to.
-const EMBED_BATCH = 32;
+// Passages per model call, not saves: a long post gives several. The model
+// holds the page until a call ends, so a call of 8, ~1–2 s, leaves it
+// responsive between calls; 32 long posts at once froze it for half a minute.
+const EMBED_BATCH = 8;
 
 export async function embedSaves(embed, db, saves, markEmbedded, onProgress = () => {}) {
-  const stored = new Set(await idb(db.transaction("vectors").objectStore("vectors").getAllKeys()));
-  const keys = Object.keys(saves).filter((k) => saves[k].enriched && (!saves[k].embedded || !stored.has(k)));
+  const store = db.transaction("vectors").objectStore("vectors");
+  const [storedKeys, storedVectors] = await Promise.all([idb(store.getAllKeys()), idb(store.getAll())]);
+  // A post counts as stored only once its pieces were cut the current way.
+  const stored = new Set(storedKeys.filter((k, i) => saves[k]?.type !== "post" || storedVectors[i]?.version === PIECES_VERSION));
+  const keys = Object.keys(saves).filter((k) => (saves[k].enriched || saves[k].source === "linkedin") && (!saves[k].embedded || !stored.has(k)));
 
-  for (let i = 0; i < keys.length; i += EMBED_BATCH) {
+  let i = 0;
+  while (i < keys.length) {
     onProgress(i, keys.length);
-    const batch = keys.slice(i, i + EMBED_BATCH);
-    const output = await embed(batch.map((k) => passage(saves[k])), { pooling: "mean", normalize: true });
-    // One flat list of batch × 384 numbers; row j is save j's vector.
+    // Saves are added to the batch until their passages would pass EMBED_BATCH;
+    // a post with more pieces than that goes in a batch of its own.
+    const batch = [];
+    const texts = [];
+    let count = 0;
+    while (i < keys.length) {
+      const text = passages(saves[keys[i]]);
+      const n = [text].flat().length;
+      if (batch.length && count + n > EMBED_BATCH) break;
+      batch.push(keys[i++]);
+      texts.push(text);
+      count += n;
+    }
+    // Every passage of the batch in one list: one per save, one per piece for a post.
+    const output = await embed(texts.flat(), { pooling: "mean", normalize: true });
+    // One flat list of passages × 384 numbers; row r is passage r's vector.
     const size = output.dims[1];
-    await putVectors(db, batch.map((key, j) => [key, output.data.slice(j * size, (j + 1) * size)]));
+    let r = 0;
+    const row = () => output.data.slice(r * size, ++r * size);
+    await putVectors(db, batch.map((key, j) => [key, saves[key].type === "post" ? { version: PIECES_VERSION, pieces: texts[j].map(row) } : row()]));
     await markEmbedded(batch);
   }
   return keys.length;
@@ -79,7 +107,71 @@ export function idb(request) {
 
 // What a save means, as e5 reads it: title, channel and the start of the
 // description. The rest of a description is mostly links and sponsors.
-function passage(save) {
-  const parts = [save.title, save.channel, (save.description || "").slice(0, 300)];
+// A saved link has only a title and site. A LinkedIn post gives one passage
+// per piece, each with the author, so the whole post is read.
+function passages(save) {
+  if (save.type === "post") return pieces(save.text).map((piece) => passage([save.author, piece]));
+  if (save.type === "link") return passage([save.title, save.site]);
+  return passage([save.title, save.channel, (save.description || "").slice(0, 300)]);
+}
+
+function passage(parts) {
   return `passage: ${parts.filter(Boolean).join("\n")}`;
+}
+
+// A post cut into pieces of up to PIECE characters, about 250 tokens, well
+// inside the 512 e5 reads at a time, so no part of the post is dropped.
+// Whole paragraphs are grouped into a piece until the next one would not fit;
+// a paragraph longer than PIECE is cut at its last sentence end before PIECE.
+// A last piece shorter than TAIL, mostly hashtags and "follow me", joins the
+// piece before it: every extra piece is one more chance for a long post to
+// score high by luck.
+const PIECE = 1000;
+const TAIL = 200;
+// Raised whenever pieces() cuts differently, so stored posts are cut again.
+// 2: hashtag-only and link-only lines are left out.
+export const PIECES_VERSION = 2;
+
+// A line of only hashtags and links ("#ai #ml", "https://lnkd.in/…") says
+// nothing a search should match: tags like #engineer pulled posts into
+// unrelated results and were picked as answers. They are left out of what
+// is embedded; the card still shows them.
+const noise = (line) => /^(\s*(#\S+|https?:\/\/\S+)[\s,]*)+$/.test(line);
+
+export function pieces(text) {
+  text = text.split("\n").filter((line) => !noise(line)).join("\n");
+  const out = [];
+  let current = "";
+  for (const paragraph of text.split(/\n\s*\n/).flatMap(splitLong)) {
+    if (current && current.length + 2 + paragraph.length > PIECE) {
+      out.push(current);
+      current = paragraph;
+    } else {
+      current = current ? `${current}\n\n${paragraph}` : paragraph;
+    }
+  }
+  if (current) out.push(current);
+  if (out.length > 1 && out.at(-1).length < TAIL) {
+    const tail = out.pop();
+    out.push(`${out.pop()}\n\n${tail}`);
+  }
+  // An empty post still gets one passage, its author alone.
+  return out.length ? out : [""];
+}
+
+// A paragraph longer than PIECE, in parts that each fit: cut after the last
+// ". ", "! ", "? " or line break before PIECE, else the last space, so no
+// sentence or word is split if it can be helped.
+function splitLong(paragraph) {
+  const parts = [];
+  let rest = paragraph.trim();
+  while (rest.length > PIECE) {
+    const head = rest.slice(0, PIECE);
+    const sentence = Math.max(...[". ", "! ", "? ", "\n"].map((end) => head.lastIndexOf(end)));
+    const cut = sentence > 0 ? sentence + 1 : head.lastIndexOf(" ") > 0 ? head.lastIndexOf(" ") : PIECE;
+    parts.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) parts.push(rest);
+  return parts;
 }

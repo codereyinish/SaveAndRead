@@ -6,12 +6,10 @@ const filter = document.getElementById("filter");
 const summary = document.getElementById("summary");
 const status = document.getElementById("status");
 
-// Enter opens the search page with what you typed; the search runs there,
-// where the model stays loaded. An empty box just opens the page.
-document.getElementById("search").addEventListener("keydown", (e) => {
-  if (e.key !== "Enter") return;
-  const q = e.target.value.trim();
-  chrome.tabs.create({ url: q ? `search.html?q=${encodeURIComponent(q)}` : "search.html" });
+// Opens the search page in its own tab; you type there, where the model
+// stays loaded.
+document.getElementById("search").addEventListener("click", () => {
+  chrome.tabs.create({ url: "search.html" });
 });
 
 document.getElementById("stop").addEventListener("click", () => {
@@ -109,6 +107,7 @@ if (playlists.length) update();
 // Saving the key starts fetching details for every save that lacks them.
 const keyInput = document.getElementById("key");
 const details = document.getElementById("details");
+const linkedinCount = document.getElementById("linkedin-count");
 
 document.getElementById("save-key").addEventListener("click", async () => {
   await chrome.storage.local.set({ youtubeKey: keyInput.value.trim() });
@@ -117,15 +116,22 @@ document.getElementById("save-key").addEventListener("click", async () => {
   chrome.runtime.sendMessage({ type: "enrich" });
 });
 
-// "Details: 340 of 1,002 saves", updated live while enrich runs.
+// "Details: 340 of 1,002 videos", updated live while enrich runs. Only
+// YouTube saves get details fetched, so only they are counted there;
+// LinkedIn saves get their own line, "LinkedIn: 48 posts, 6 links".
 async function showDetails() {
   const { saves = {}, youtubeKey, enrichError } = await chrome.storage.local.get(["saves", "youtubeKey", "enrichError"]);
   const all = Object.values(saves);
-  const done = all.filter((s) => s.enriched).length;
+  const youtube = all.filter((s) => s.source === "youtube");
+  const linkedin = all.filter((s) => s.source === "linkedin");
+  const done = youtube.filter((s) => s.enriched).length;
   if (youtubeKey) keyInput.placeholder = "Key saved";
   details.textContent = enrichError
     ? `Couldn't fetch details: ${enrichError}`
-    : `Details: ${done.toLocaleString()} of ${all.length.toLocaleString()} saves`;
+    : `Details: ${done.toLocaleString()} of ${youtube.length.toLocaleString()} videos`;
+  const posts = linkedin.filter((s) => s.type === "post").length;
+  const links = linkedin.length - posts;
+  linkedinCount.textContent = `LinkedIn: ${posts.toLocaleString()} posts, ${links.toLocaleString()} links`;
 }
 chrome.storage.onChanged.addListener(showDetails);
 showDetails();

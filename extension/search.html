@@ -10,6 +10,9 @@
     #text { flex: 1; padding: 8px 10px; font: inherit; }
     button { padding: 8px 14px; font: inherit; cursor: pointer; }
     #status { color: #555; margin: 12px 0; }
+    #sources { display: flex; gap: 6px; margin-top: 12px; }
+    #sources button { padding: 4px 12px; font-size: 14px; border: 1px solid #ccc; border-radius: 999px; background: #fff; }
+    #sources button[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
     #results { list-style: none; margin: 0; padding: 0; }
     #results li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
     .thumb { width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #eee; display: block; }
@@ -19,6 +22,17 @@
     .channel { color: #666; font-size: 13px; margin-top: 2px; }
     #more { display: block; margin: 12px auto 0; }
     #more[hidden] { display: none; }
+    #results li.linkedin { align-items: flex-start; border: 1px solid #e6e6e6; border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+    #results li.linkedin .title { font-weight: 600; }
+    .post { margin-top: 10px; max-width: 62ch; line-height: 1.6; }
+    .post p { margin: 0 0 .7em; white-space: pre-line; overflow-wrap: anywhere; }
+    .post p:last-of-type { margin-bottom: 0; }
+    .see-more { padding: 0; border: 0; background: none; font: inherit; color: #666; }
+    .see-more:hover { text-decoration: underline; }
+    mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 2px; }
+    .post .answer { margin-top: .7em; padding-left: 10px; border-left: 3px solid #f0d64a; }
+    .open { display: block; margin-top: 10px; font-size: 13px; color: #666; text-decoration: none; }
+    .open:hover { text-decoration: underline; }
     .score { color: #888; font-size: 13px; font-variant-numeric: tabular-nums; }
   </style>
 </head>
@@ -27,6 +41,10 @@
   <div class="row">
     <input id="text" placeholder="Type anything, e.g. learn AI agents">
     <button id="search" disabled>Search</button>
+  </div>
+  <div id="sources">
+    <button data-source="linkedin" aria-pressed="true">LinkedIn</button>
+    <button data-source="youtube" aria-pressed="false">YouTube</button>
   </div>
   <p id="status">Loading the model…</p>
   <ol id="results"></ol>

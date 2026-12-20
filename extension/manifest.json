@@ -18,6 +18,10 @@
     {
       "matches": ["https://www.youtube.com/playlist?list=*", "https://www.youtube.com/feed/playlists*"],
       "js": ["youtube.js"]
+    },
+    {
+      "matches": ["https://www.linkedin.com/my-items/saved-posts/*"],
+      "js": ["linkedin.js"]
     }
   ]
 }

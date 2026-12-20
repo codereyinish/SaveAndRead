@@ -11,7 +11,7 @@
     .row button { flex: 1; }
     .head { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; }
     .head button, .links button { padding: 2px 6px; font-size: 13px; }
-    #search { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; }
+    #search { width: 100%; }
     #filter { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; margin-bottom: 6px; }
     .links { display: flex; gap: 6px; margin-bottom: 6px; }
     #list { max-height: 300px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; }
@@ -26,11 +26,11 @@
     #status { margin: 8px 0 0; color: #555; }
     #status:empty { display: none; }
     #key { flex: 1; padding: 6px 8px; font: inherit; }
-    #details { color: #444; }
+    #details, #linkedin-count { color: #444; }
   </style>
 </head>
 <body>
-  <input id="search" placeholder="Search your saves" autofocus>
+  <button id="search">Search your saves</button>
 
   <div class="head">
     <h2>Your playlists</h2>
@@ -57,6 +57,7 @@
     <button id="save-key">Save</button>
   </div>
   <div id="details"></div>
+  <div id="linkedin-count"></div>
   <script type="module" src="popup.js"></script>
 </body>
 </html>
