@@ -4,10 +4,10 @@ SaveAndRead lets you search the videos you saved on YouTube and the posts you sa
 
 ## What it reads
 
-- **Your YouTube playlists**, from youtube.com, when you click *Import selected* or *Refresh* in the extension, and then once a day for the playlists you ticked, to add videos saved since: each video's title, channel, link and thumbnail address.
+- **Your YouTube playlists**, from youtube.com, when you click *Import selected* or *Refresh* in the extension, and, only if you turn on *Check ticked playlists daily*, once a day for the playlists you ticked, to add videos saved since: each video's title, channel, link and thumbnail address.
 - **Your LinkedIn saved posts**, from your LinkedIn *Saved posts* page, only after you click *Import saved posts* on that page: each post's author, text, date and link, and the title and website of saved links.
 
-It reads only those pages: LinkedIn only when you start an import, YouTube when you start one and in that daily check.
+It reads only those pages, and only when you start an import or have turned on the daily check.
 
 ## Where it keeps it
 

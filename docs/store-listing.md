@@ -32,7 +32,7 @@ SaveAndRead has no account, no server and no tracking.
 
 **Permission justifications:**
 - *storage* — keeps your imported saves and settings on your computer.
-- *alarms* — once a day, adds videos newly saved to the YouTube playlists you chose.
+- *alarms* — if you turn on the daily check (off by default), adds videos newly saved to the YouTube playlists you chose, once a day.
 - *offscreen* — runs the search model in a hidden page to prepare new saves for search right after they are imported.
 - *Content scripts on youtube.com and linkedin.com* — read your own playlists and your own Saved posts page when you import them.
 

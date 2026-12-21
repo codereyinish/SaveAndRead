@@ -167,9 +167,10 @@ How does search find saves by meaning?
         ├── ❌ vector database — its index only pays off at hundreds of
         │      thousands of items, and it needs a server: no longer free,
         │      private or offline
-        └── ⏸ run the model in a Web Worker — a large embedding run
-               freezes the search page and the popup, since they share
-               one thread; worth it if big imports make that annoying
+        └── ✅ run the search page's model in a Web Worker — a large
+               embedding run froze the page ("Page unresponsive"), since
+               the model and the page shared one thread; same model, loaded
+               once, same speed, the page just never waits on it
 ```
 
 ## How the LinkedIn import reads posts
@@ -228,3 +229,58 @@ skipped every batch after it.
 **Say when the page changes.** No post boxes after 15 s → the strip reads
 "found 0 posts — LinkedIn may have changed this page", not a silent empty
 import.
+
+## How LinkedIn posts are cut for search
+
+A YouTube save is a title and the start of a description, a few dozen words.
+A LinkedIn post can be up to 3,000 characters, about 680 tokens, and e5 reads
+at most 512 at a time; the library silently drops the rest. Embedding only
+the first 1,000 characters kept every post inside that limit but made
+anything after them unsearchable, often the list or tips the post's opening
+promised.
+
+**Cut each post into pieces at its paragraph breaks.** Paragraphs are grouped
+into a piece until the next one would pass 1,000 characters (~230 tokens);
+a paragraph longer than that is cut at its last sentence end. A recent
+benchmark of 36 chunking methods ranked paragraph grouping best, and plain
+fixed-size cuts among the worst.
+```js
+const PIECE = 1000;   // characters, well inside e5's 512 tokens
+```
+
+**A post scores as its best piece.** Each piece gets its own vector, kept as a
+list under the post's key; the query is compared with each, and the highest
+score is the post's. Taking the best passage, rather than the first or the
+sum, is the long-standing standard for ranking long documents (Dai & Callan,
+2019). Averaging was turned down: it blurs the post's points together again.
+```js
+{ version: PIECES_VERSION, pieces: [vector, vector, …] }
+```
+
+**No overlap between pieces.** Overlap protects sentences a fixed-size cut
+slices in half; cutting at paragraphs and sentence ends never does that, so
+it would only add repeated text to embed.
+
+**No extra whole-post vector, and no tiny tails.** Every extra vector is one
+more chance for a long post to score high by luck, so a last piece under 200
+characters ("Follow me 🔔 #AI") joins the one before it.
+
+**Lines of only hashtags or links are left out.** Tags like `#engineer`
+pulled unrelated posts into "AI engineer" results and were picked as
+answers. The card still shows them.
+
+**Late chunking was turned down.** It gives each piece the context of the
+whole post, but needs a long-context model (~3× the download, everything
+re-embedded) and custom pooling code, and its gains come from small pieces,
+not paragraph-sized ones.
+
+**Changing how posts are cut re-embeds them once.** `PIECES_VERSION` is
+stored with each post's vectors; a post stored under an older version is
+embedded again, 8 passages per model call so the page stays responsive.
+
+**The answer in a post is found at search time.** For the posts on screen,
+the sentences of the best piece are embedded and scored against the query;
+one is marked only if it beats its whole piece and has at least 6 words.
+Otherwise a topic search marks a short line full of the query's words
+("Save this for your AI engineering journey").
+
