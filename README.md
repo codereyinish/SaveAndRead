@@ -74,46 +74,41 @@ alone.
 
 ## How it works
 
-**1. Import the saved items.** Content scripts read your own YouTube playlist
-pages and your LinkedIn Saved posts page, only when you start an import: for a
-video its title, channel and link; for a post its author, full text, date and
-link. Everything is kept in the extension's storage in your browser.
+A Manifest V3 extension with no server. Everything below runs in the browser.
 
-**2. Tokenize.** The model doesn't read letters or words but *tokens*, pieces
-of words from a vocabulary it learned, about 4 characters each in English:
+**Import.** Content scripts read your own YouTube playlist pages
+(`youtube.js`) and LinkedIn Saved posts page (`linkedin.js`), only on an
+import you start, and hand items to the service worker (`background.js`),
+which stores them in `chrome.storage.local` keyed `source:id`. YouTube saves
+are optionally enriched with descriptions from the YouTube Data API, using
+your own key.
 
-```
-"AI won't take your job" → ▁AI ▁won ' t ▁take ▁your ▁job
-```
+**Tokenize and embed.** [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small)
+(384-dim, 512-token context, ~100 languages, 8-bit ONNX, ~118 MB) runs through
+[Transformers.js](https://github.com/huggingface/transformers.js) on
+WebAssembly, single-threaded: in an offscreen document right after an import,
+and in a Web Worker on the search page so the UI never blocks. Passages get
+e5's `passage:` prefix, mean pooling, L2 normalization. Vectors live in
+IndexedDB, keyed like the saves; a missing one is rebuilt from the save.
 
-**3. Embed.** Each save is turned into an *embedding*: 384 numbers that stand
-for what the text means, so texts about the same thing get similar numbers.
-The model is [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small):
-trained for search, about 100 languages, reads up to 512 tokens at a time, and
-runs in Chrome at 8-bit precision (~118 MB) through
-[Transformers.js](https://github.com/huggingface/transformers.js) and
-WebAssembly, in a background thread so the page never freezes.
-
-What gets embedded differs by source. A YouTube save is short: its title,
-channel and the start of its description. A LinkedIn post can run to 3,000
-characters, more than the model reads at once, so each post is cut at its
-paragraph breaks into pieces of up to 1,000 characters, and each piece gets
-its own embedding. Lines of only hashtags or links are left out. Why it is
-done this way, and what was turned down, is in
+**What is embedded.** A YouTube save is short: title, channel and the first
+300 characters of the description, one vector. A LinkedIn post can reach 3,000
+characters (~680 tokens), past the model's context, so it is chunked at
+paragraph breaks into pieces of up to 1,000 characters, hashtag- and link-only
+lines dropped, one vector per piece. Why paragraph chunks with best-piece
+scoring, and why not overlap, a whole-post vector or late chunking:
 [How LinkedIn posts are cut for search](docs/decisions.md#how-linkedin-posts-are-cut-for-search).
 
-**4. Compare.** Your search is embedded the same way, then compared with every
-save: the closer two embeddings point, the closer in meaning, scored from 0
-to 1. A LinkedIn post scores as its best piece, so a match anywhere in it
-counts. Comparing a few thousand saves takes milliseconds; no database or
-server is needed.
+**Compare.** The query is embedded with the `query:` prefix and scored against
+every vector by dot product (cosine, since vectors are normalized); a post
+scores as its best piece. A linear scan over a few thousand vectors takes
+milliseconds, so there is no vector database.
 
-**5. Get your saves.** Results are ranked best first, per source. For the posts
-on screen, the sentences of the matching piece are scored too, and the one
-that answers your search is highlighted when one clearly stands out. Each
-result links back to the original post or video.
+**Get your saves.** Results are ranked per source. For the LinkedIn posts on
+screen, the sentences of the best piece are embedded at query time, and one is
+highlighted only if it outscores its piece.
 
-Every choice along the way, with the options turned down and why, is in
+Every decision, with the alternatives turned down, is in
 [docs/decisions.md](docs/decisions.md).
 
 ## Privacy
