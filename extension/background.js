@@ -93,15 +93,17 @@ function importPlaylists(ids, active) {
 
 // Once a day, import the playlists you ticked, in a tab in the background.
 // Playlists imported before only read their new videos at the top, so this
-// takes seconds. Skipped while another import is running.
+// takes seconds. Skipped while another import is running, and unless you
+// turned on "Check ticked playlists daily" in the popup: off by default, so
+// nothing is read that you didn't ask for.
 const CHECK_ALARM = "check-new-videos";
 chrome.alarms.get(CHECK_ALARM).then((alarm) => {
   if (!alarm) chrome.alarms.create(CHECK_ALARM, { periodInMinutes: 24 * 60 });
 });
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name !== CHECK_ALARM || (await getImport()).tabId) return;
-  const { chosen = [] } = await chrome.storage.local.get("chosen");
-  if (chosen.length) importPlaylists(chosen, false);
+  const { chosen = [], dailyCheck = false } = await chrome.storage.local.get(["chosen", "dailyCheck"]);
+  if (dailyCheck && chosen.length) importPlaylists(chosen, false);
 });
 
 // Closing the import tab by hand also stops the import.
