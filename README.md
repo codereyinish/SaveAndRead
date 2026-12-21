@@ -41,36 +41,20 @@ Then load it into Chrome:
 
 ### Run
 
-**Import your YouTube saves.** Click the SaveAndRead icon, then **↻ Refresh**
-to list your playlists. Tick the ones you want, Watch later and Liked videos
-included, and click **Import selected**. Each playlist opens in a tab, is read,
-and the tab closes. **Stop import** ends it early and keeps what was read.
-Tick **Check ticked playlists daily** if you want new videos added on their
-own once a day; it is off until you turn it on.
+1. **YouTube:** open the popup, click **↻ Refresh**, tick the playlists you
+   want and click **Import selected**.
+2. **LinkedIn:** on your [Saved posts](https://www.linkedin.com/my-items/saved-posts/)
+   page, click **Import saved posts**, then scroll as far back as you like.
+3. **Search:** click **Search your saves** and type what you're looking for.
+   The first time, the search model downloads once (~118 MB).
 
-![The popup: search button, playlists, import and daily check](docs/images/popup.png)
+![The popup](docs/images/popup.png)
+![Import saved posts on LinkedIn](docs/images/linkedin-import.png)
+![YouTube results](docs/images/search-youtube.png)
 
-**Import your LinkedIn saves.** Open your
-[Saved posts](https://www.linkedin.com/my-items/saved-posts/) page and click
-**Import saved posts** in the bar at the top. Then go down the page as far back
-as you want, clicking LinkedIn's *Show more results* while it's there; every
-post that appears is read. Nothing is read before you click.
-
-![The Import saved posts bar on LinkedIn's Saved posts page](docs/images/linkedin-import.png)
-
-**Search.** Click **Search your saves** in the popup. The first time, the
-search model downloads (about 118 MB, once). New saves are prepared for search
-with a progress bar, then a green **✓ All saves ready**. Type what you're
-looking for; results come in two tabs, **LinkedIn** and **YouTube**, each
-best first. A long post opens to its first lines with *see more*, and the
-sentence that answers your search is highlighted.
-
-![YouTube results for the same search](docs/images/search-youtube.png)
-
-**Optional: video descriptions.** Paste your own free YouTube Data API key in
-the popup's *Video details* box. Each video's description, date and length
-are then fetched, which makes YouTube results noticeably better than titles
-alone.
+For better YouTube results, add your own free YouTube Data API key in the
+popup. To keep YouTube up to date on its own, tick **Check ticked playlists
+daily**.
 
 ## How it works
 
