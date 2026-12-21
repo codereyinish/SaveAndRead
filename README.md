@@ -1,7 +1,25 @@
-# SaveAndRead
+<p align="center">
+  <img src="extension/icons/icon-128.png" width="80" alt="SaveAndRead icon">
+</p>
 
-Search everything you saved on YouTube and LinkedIn, by meaning, without
-anything leaving your computer.
+<h1 align="center">SaveAndRead</h1>
+
+<p align="center">
+  Search everything you saved on YouTube and LinkedIn, by meaning.<br>
+  Runs in your browser. Nothing leaves your computer.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Chrome-Manifest_V3-2E5AAC?logo=googlechrome&logoColor=white" alt="Chrome Manifest V3">
+  <img src="https://img.shields.io/badge/runs-100%25_local-15803D" alt="Runs 100% local">
+  <img src="https://img.shields.io/badge/model-multilingual--e5--small-FFD21E?logo=huggingface&logoColor=black" alt="Model: multilingual-e5-small">
+  <img src="https://img.shields.io/github/v/tag/codereyinish/SaveAndRead?label=version&color=2E5AAC" alt="Latest version">
+  <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license">
+</p>
+
+<p align="center">
+  <img src="docs/images/search-linkedin.png" width="760" alt="Searching LinkedIn saves for 'learning LLM', with the answering sentence highlighted">
+</p>
 
 ## Why
 
@@ -16,8 +34,6 @@ it by what it means. Type *"how to prepare for an AI engineer interview"* and
 it finds the interview-experience post you saved last month, even if it never
 uses those words. A small search model runs inside Chrome itself: your saves
 and your searches stay on your computer.
-
-![Search results for LinkedIn saves, with the answering sentence highlighted](docs/images/search-linkedin.png)
 
 ## How to use
 
@@ -48,8 +64,12 @@ Then load it into Chrome:
 3. **Search:** click **Search your saves** and type what you're looking for.
    The first time, the search model downloads once (~118 MB).
 
-![The popup](docs/images/popup.png)
-![YouTube results](docs/images/search-youtube.png)
+<table>
+  <tr>
+    <td align="center" valign="top"><img src="docs/images/popup.png" width="280" alt="The popup"><br><sub>Pick playlists and import from the popup</sub></td>
+    <td align="center" valign="top"><img src="docs/images/search-youtube.png" width="480" alt="YouTube results"><br><sub>Videos ranked by meaning, in the YouTube tab</sub></td>
+  </tr>
+</table>
 
 For better YouTube results, add your own free YouTube Data API key in the
 popup. To keep YouTube up to date on its own, tick **Check ticked playlists
