@@ -3,7 +3,8 @@
 Search everything you saved already on the internet.
 
 ![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-2E5AAC?logo=googlechrome&logoColor=white)
-![Runs 100% local](https://img.shields.io/badge/runs-100%25_local-15803D)
+![Semantic search](https://img.shields.io/badge/semantic-search-2E5AAC)
+![Runs local](https://img.shields.io/badge/runs-local-15803D)
 ![Model: multilingual-e5-small](https://img.shields.io/badge/model-multilingual--e5--small-FFD21E?logo=huggingface&logoColor=black)
 ![Latest version](https://img.shields.io/github/v/tag/codereyinish/SaveAndRead?label=version&color=2E5AAC)
 ![MIT license](https://img.shields.io/badge/license-MIT-lightgrey)
