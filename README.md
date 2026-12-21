@@ -49,7 +49,6 @@ Then load it into Chrome:
    The first time, the search model downloads once (~118 MB).
 
 ![The popup](docs/images/popup.png)
-![Import saved posts on LinkedIn](docs/images/linkedin-import.png)
 ![YouTube results](docs/images/search-youtube.png)
 
 For better YouTube results, add your own free YouTube Data API key in the
