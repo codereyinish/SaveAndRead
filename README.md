@@ -19,31 +19,19 @@
 
 ## Why
 
-You scroll LinkedIn and YouTube, find something genuinely useful, and save it.
-Maybe you read it, maybe you spend an evening researching until you find the
-right few articles and videos. A month later you need that same knowledge, and
-you start over: searching the internet, sitting through videos, sorting the
-good ones from the rest. All the while, the answers you already picked out are
-sitting in your saved lists, which have no search.
-
-SaveAndRead makes everything you saved on YouTube and LinkedIn searchable by
-meaning, so the research you already did is one search away. It all stays on
-your computer.
+You save useful posts and videos while scrolling, then a month later search
+the internet all over again for the same thing. The answer was already in
+your saves. SaveAndRead makes them searchable by meaning, all on your computer.
 
 ## How it works
 
-**1. Open the extension and import.** Tick the YouTube playlists you want,
-Watch later and Liked videos included, and click **Import selected**. For
-LinkedIn, open your [Saved posts](https://www.linkedin.com/my-items/saved-posts/)
-page and click **Import saved posts**.
-
-**2. Keep browsing.** The import runs in the background. New saves are
-prepared for search on their own, and you can turn on a daily check so new
-YouTube saves come in without you.
-
-**3. Search.** Click **Search your saves** and type what you're looking for,
-in your own words. Results come in two tabs, LinkedIn and YouTube, best match
-first, and in a long post the sentence that answers you is highlighted.
+1. **Import YouTube:** tick the playlists you want, or **Select all**, and
+   click **Import selected**.
+2. **Import LinkedIn:** open your
+   [Saved posts](https://www.linkedin.com/my-items/saved-posts/), click
+   **Import saved posts** and scroll through. LinkedIn blocks automated
+   scrolling, so you do the scrolling.
+3. **Search your saves:** get results from across LinkedIn and YouTube.
 
 <table>
   <tr>
