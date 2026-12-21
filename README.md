@@ -1,21 +1,12 @@
-<p align="center">
-  <img src="extension/icons/icon-128.png" width="80" alt="SaveAndRead icon">
-</p>
+<h1><img src="extension/icons/icon-128.png" width="36" align="top" alt=""> SaveAndRead</h1>
 
-<h1 align="center">SaveAndRead</h1>
+Search everything you saved already on the internet.
 
-<p align="center">
-  Search everything you saved on YouTube and LinkedIn, by meaning.<br>
-  Runs in your browser. Nothing leaves your computer.
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Chrome-Manifest_V3-2E5AAC?logo=googlechrome&logoColor=white" alt="Chrome Manifest V3">
-  <img src="https://img.shields.io/badge/runs-100%25_local-15803D" alt="Runs 100% local">
-  <img src="https://img.shields.io/badge/model-multilingual--e5--small-FFD21E?logo=huggingface&logoColor=black" alt="Model: multilingual-e5-small">
-  <img src="https://img.shields.io/github/v/tag/codereyinish/SaveAndRead?label=version&color=2E5AAC" alt="Latest version">
-  <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license">
-</p>
+![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3-2E5AAC?logo=googlechrome&logoColor=white)
+![Runs 100% local](https://img.shields.io/badge/runs-100%25_local-15803D)
+![Model: multilingual-e5-small](https://img.shields.io/badge/model-multilingual--e5--small-FFD21E?logo=huggingface&logoColor=black)
+![Latest version](https://img.shields.io/github/v/tag/codereyinish/SaveAndRead?label=version&color=2E5AAC)
+![MIT license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ## Why
 
