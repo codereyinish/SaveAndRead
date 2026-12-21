@@ -2,8 +2,9 @@
 
 ✅ chosen · ❌ turned down · ⏸ later, if needed — with the one-line reason.
 
+## How do we get the saves?
+
 ```
-How do we get the saves?
 ├── Official APIs
 │   └── ❌ YouTube's API can't read Watch Later; LinkedIn has none for saved posts
 ├── Screen recording
@@ -55,13 +56,19 @@ How do we get the saves?
     └── LinkedIn saved posts
         ├── ❌ extension scrolls by itself — automation can get accounts restricted
         └── ✅ you scroll, extension only reads — looks like normal browsing
+```
 
-How much access does the extension get?
+## How much access does the extension get?
+
+```
 ├── ✅ content scripts only on YouTube playlist pages and your Playlists page;
 │      saves files like a download link, so no "downloads" permission
 └── ✅ "storage" — keeps saves (and later, vectors) inside the extension
+```
 
-Where does the data live?
+## Where does the data live?
+
+```
 ├── ❌ localStorage — belongs to the website the script runs on, and the
 │      background worker can't reach it
 ├── ❌ chrome.storage.sync — follows your Google account, but holds 100 KB
@@ -74,8 +81,11 @@ Where does the data live?
 │      if lost, so saves stay the single source of truth
 └── ⏸ sync across devices through Google Drive's hidden app folder —
        only once a second device is in use
+```
 
-How are saves held so one can be found by its id?
+## How are saves held so one can be found by its id?
+
+```
 ├── ❌ an array of saves — finding one means checking each in turn: O(n)
 ├── ✅ an object keyed by "source:id" — a hash map: O(1) on average
 │   ├── a hash function turns the key's text into a number, always the
@@ -89,11 +99,17 @@ How are saves held so one can be found by its id?
 │          size: one O(n) step, rare, so each insert is O(1) amortized
 └── used by: importing a video twice updates it instead of copying it, and
        the planned check for new videos asks "is this id saved?" per video
+```
 
-What does the user get?
+## What does the user get?
+
+```
 └── ✅ a search box — type anything, get your saves closest in meaning
+```
 
-How does search find saves by meaning?
+## How does search find saves by meaning?
+
+```
 └── ✅ embedding model
     ├── What text represents a save?
     │   ├── ✅ title + channel — one save = one chunk, no splitting
@@ -167,9 +183,10 @@ How does search find saves by meaning?
         ├── ❌ vector database — its index only pays off at hundreds of
         │      thousands of items, and it needs a server: no longer free,
         │      private or offline
-        └── ⏸ run the model in a Web Worker — a large embedding run
-               freezes the search page and the popup, since they share
-               one thread; worth it if big imports make that annoying
+        └── ✅ run the search page's model in a Web Worker — a large
+               embedding run froze the page ("Page unresponsive"), since
+               the model and the page shared one thread; same model, loaded
+               once, same speed, the page just never waits on it
 ```
 
 ## How the LinkedIn import reads posts
@@ -228,3 +245,58 @@ skipped every batch after it.
 **Say when the page changes.** No post boxes after 15 s → the strip reads
 "found 0 posts — LinkedIn may have changed this page", not a silent empty
 import.
+
+## How LinkedIn posts are cut for search
+
+A YouTube save is a title and the start of a description, a few dozen words.
+A LinkedIn post can be up to 3,000 characters, about 680 tokens, and e5 reads
+at most 512 at a time; the library silently drops the rest. Embedding only
+the first 1,000 characters kept every post inside that limit but made
+anything after them unsearchable, often the list or tips the post's opening
+promised.
+
+**Cut each post into pieces at its paragraph breaks.** Paragraphs are grouped
+into a piece until the next one would pass 1,000 characters (~230 tokens);
+a paragraph longer than that is cut at its last sentence end. A recent
+benchmark of 36 chunking methods ranked paragraph grouping best, and plain
+fixed-size cuts among the worst.
+```js
+const PIECE = 1000;   // characters, well inside e5's 512 tokens
+```
+
+**A post scores as its best piece.** Each piece gets its own vector, kept as a
+list under the post's key; the query is compared with each, and the highest
+score is the post's. Taking the best passage, rather than the first or the
+sum, is the long-standing standard for ranking long documents (Dai & Callan,
+2019). Averaging was turned down: it blurs the post's points together again.
+```js
+{ version: PIECES_VERSION, pieces: [vector, vector, …] }
+```
+
+**No overlap between pieces.** Overlap protects sentences a fixed-size cut
+slices in half; cutting at paragraphs and sentence ends never does that, so
+it would only add repeated text to embed.
+
+**No extra whole-post vector, and no tiny tails.** Every extra vector is one
+more chance for a long post to score high by luck, so a last piece under 200
+characters ("Follow me 🔔 #AI") joins the one before it.
+
+**Lines of only hashtags or links are left out.** Tags like `#engineer`
+pulled unrelated posts into "AI engineer" results and were picked as
+answers. The card still shows them.
+
+**Late chunking was turned down.** It gives each piece the context of the
+whole post, but needs a long-context model (~3× the download, everything
+re-embedded) and custom pooling code, and its gains come from small pieces,
+not paragraph-sized ones.
+
+**Changing how posts are cut re-embeds them once.** `PIECES_VERSION` is
+stored with each post's vectors; a post stored under an older version is
+embedded again, 8 passages per model call so the page stays responsive.
+
+**The answer in a post is found at search time.** For the posts on screen,
+the sentences of the best piece are embedded and scored against the query;
+one is marked only if it beats its whole piece and has at least 6 words.
+Otherwise a topic search marks a short line full of the query's words
+("Save this for your AI engineering journey").
+

@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
   "name": "SaveAndRead",
-  "version": "0.9.0",
-  "description": "Collects what you save on YouTube and LinkedIn so you can learn from it.",
+  "version": "0.12.0",
+  "description": "Search what you saved on YouTube and LinkedIn by meaning. Runs in your browser; your saves never leave it.",
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "permissions": ["storage", "alarms", "offscreen"],
   "action": {
     "default_title": "SaveAndRead",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" },
     "default_popup": "popup.html"
   },
   "content_security_policy": {

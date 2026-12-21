@@ -34,6 +34,7 @@
     .count { color: #666; font-variant-numeric: tabular-nums; }
     .imported { color: #888; font-size: 12px; flex: none; }
     #summary { margin: 8px 0; color: #444; }
+    .option { display: flex; gap: 8px; align-items: center; color: #444; cursor: pointer; }
     #status { margin: 8px 0 0; color: #555; }
     #status:empty { display: none; }
     #key { flex: 1; padding: 6px 8px; font: inherit; }
@@ -58,6 +59,7 @@
     <button id="import" class="primary">Import selected</button>
     <button id="stop" class="danger">Stop import</button>
   </div>
+  <label class="option"><input type="checkbox" id="daily"> Check ticked playlists daily for new videos</label>
   <p id="status"></p>
 
   <div class="head">

@@ -26,8 +26,14 @@ document.getElementById("refresh").addEventListener("click", () => {
 
 // Your playlists, as last read from YouTube. Ticks are saved the moment
 // you click, so nothing is lost when the popup closes.
-const { playlists = [], chosen = [], saves = {} } = await chrome.storage.local.get(["playlists", "chosen", "saves"]);
+const { playlists = [], chosen = [], saves = {}, dailyCheck = false } = await chrome.storage.local.get(["playlists", "chosen", "saves", "dailyCheck"]);
 const ticked = new Set(chosen);
+
+// "Check ticked playlists daily": off until you turn it on. background.js
+// reads it each day before importing anything.
+const daily = document.getElementById("daily");
+daily.checked = dailyCheck;
+daily.addEventListener("change", () => chrome.storage.local.set({ dailyCheck: daily.checked }));
 // A playlist counts as imported once any save lists it. Saves keep playlist
 // names, not ids, so rows are matched by name.
 const imported = new Set(Object.values(saves).flatMap((s) => s.playlists || []));
