@@ -1,6 +1,6 @@
 // The search page: embeds any saves still missing a vector, then ranks your
 // saves by how close in meaning they are to what you type.
-import { loadModel, embedSaves, openVectors, putVectors, idb, pieces } from "./embed.js";
+import { embedSaves, openVectors, putVectors, idb, pieces } from "./embed.js";
 
 const text = document.getElementById("text");
 const button = document.getElementById("search");
@@ -9,9 +9,35 @@ const results = document.getElementById("results");
 const more = document.getElementById("more");
 const sources = document.getElementById("sources");
 
+// The model runs in worker.js, a second thread, so the page never waits on
+// it. embed() has the model's own shape, texts in and { data, dims } out,
+// so embedSaves() and the search use it as before. The options are the
+// worker's own: mean pooling, normalized.
+const worker = new Worker("worker.js", { type: "module" });
+// If the worker can't start, say so, rather than "Loading the model…" forever.
+worker.onerror = (e) => (status.textContent = `Couldn't load the model: ${e.message}`);
+const waiting = new Map(); // request id → its promise's resolve and reject
+let nextId = 0;
+const embed = (input) =>
+  new Promise((resolve, reject) => {
+    const id = nextId++;
+    waiting.set(id, { resolve, reject });
+    worker.postMessage({ id, input });
+  });
+
 const started = performance.now();
-const embed = await loadModel((p) => {
-  if (p.status === "progress") status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`;
+await new Promise((ready) => {
+  worker.onmessage = ({ data }) => {
+    if (data.ready) return ready();
+    if (data.progress) {
+      const p = data.progress;
+      if (p.status === "progress") status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`;
+      return;
+    }
+    const { resolve, reject } = waiting.get(data.id);
+    waiting.delete(data.id);
+    data.error ? reject(new Error(data.error)) : resolve(data);
+  };
 });
 status.textContent = `Model ready in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
 button.disabled = false;
