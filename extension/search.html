@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>SaveAndRead — search</title>
   <style>
-    :root { --accent: #1D4ED8; --ok: #15803D; --danger: #B91C1C; }
+    :root { --accent: #2E5AAC; --ok: #15803D; --danger: #B91C1C; }
     body { max-width: 720px; margin: 40px auto; padding: 0 16px; font: 15px system-ui, sans-serif; color: #1a1a1a; }
     h1 { font-size: 20px; margin: 0 0 16px; }
     .row { display: flex; gap: 8px; }
@@ -12,7 +12,7 @@
     button { padding: 8px 14px; font: inherit; cursor: pointer; border: 1px solid #d4d4d8; border-radius: 6px; background: #fff; color: #1a1a1a; }
     button:hover { background: #f4f4f5; }
     #search { background: var(--accent); border-color: var(--accent); color: #fff; }
-    #search:hover { background: #1E40AF; }
+    #search:hover { background: #244A8F; }
     #search:disabled { opacity: .5; cursor: default; }
     #text { border: 1px solid #d4d4d8; border-radius: 6px; }
     #text:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -24,6 +24,9 @@
     #progress.fade { opacity: 0; }
     #progress[hidden] { display: none; }
     #bar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+    /* Loading from the cache gives no percentage: a short piece slides across. */
+    #progress.loading #bar { width: 30%; animation: slide 1.1s ease-in-out infinite; }
+    @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
     /* A small turning ring on the Search button while a search runs. */
     #search.busy::after { content: ""; display: inline-block; width: 11px; height: 11px; margin-left: 8px; vertical-align: -1px;
       border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }

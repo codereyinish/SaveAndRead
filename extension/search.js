@@ -36,7 +36,10 @@ function finishBar() {
 // worker's own: mean pooling, normalized.
 const worker = new Worker("worker.js", { type: "module" });
 // If the worker can't start, say so, rather than "Loading the model…" forever.
-worker.onerror = (e) => say(`Couldn't load the model: ${e.message}`, "error");
+worker.onerror = (e) => {
+  progress.hidden = true;
+  say(`Couldn't load the model: ${e.message || "the worker could not start"}`, "error");
+};
 const waiting = new Map(); // request id → its promise's resolve and reject
 let nextId = 0;
 const embed = (input) =>
@@ -46,14 +49,31 @@ const embed = (input) =>
     worker.postMessage({ id, input });
   });
 
+// Loading: the bar slides while the model loads from the browser's cache;
+// the first time, while it downloads, it fills with the percentage so far.
+const files = new Map(); // file → { loaded, total } bytes
+say("Loading the search model…");
+progress.hidden = false;
+progress.classList.add("loading");
 await new Promise((ready) => {
   worker.onmessage = ({ data }) => {
-    if (data.ready) return ready();
+    if (data.ready) {
+      progress.classList.remove("loading");
+      return ready();
+    }
+    if (data.failed) {
+      progress.hidden = true;
+      return say(`Couldn't load the model: ${data.failed}`, "error");
+    }
     if (data.progress) {
       const p = data.progress;
-      if (p.status === "progress") {
-        say("Downloading the search model (first time only)…");
-        fillBar(p.progress / 100);
+      if (p.status === "progress" && p.total) {
+        files.set(p.file, { loaded: p.loaded, total: p.total });
+        const all = [...files.values()];
+        const share = all.reduce((sum, f) => sum + f.loaded, 0) / all.reduce((sum, f) => sum + f.total, 0);
+        progress.classList.remove("loading");
+        fillBar(share);
+        say(`Downloading the search model (first time only)… ${Math.round(share * 100)}%`);
       }
       return;
     }

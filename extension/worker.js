@@ -6,7 +6,11 @@
 import { loadModel } from "./embed.js";
 
 const model = loadModel((progress) => postMessage({ progress }));
-model.then(() => postMessage({ ready: true }));
+// Ready, or why not: a failure here would otherwise leave the page waiting.
+model.then(
+  () => postMessage({ ready: true }),
+  (error) => postMessage({ failed: error?.message || String(error) }),
+);
 
 onmessage = async ({ data: { id, input } }) => {
   try {
