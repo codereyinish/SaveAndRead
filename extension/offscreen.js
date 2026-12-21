@@ -1,5 +1,5 @@
-// The invisible page background.js opens once new saves are enriched.
-// It embeds every enriched save that has no vector yet, then asks to be
+// The invisible page background.js opens after an import.
+// It embeds every save that has no vector yet, then asks to be
 // closed so the model's memory is freed. An offscreen page can only use
 // chrome.runtime, so the saves come from background.js and the
 // `embedded` flags go back to it.

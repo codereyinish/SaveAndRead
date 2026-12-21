@@ -203,6 +203,7 @@ async function runEnrich() {
         save.language = video.snippet.defaultAudioLanguage || video.snippet.defaultLanguage || "";
         save.published = video.snippet.publishedAt.slice(0, 10);
         save.seconds = toSeconds(video.contentDetails.duration);
+        save.embedded = false; // embedded from its title alone until now: redo it with the description
       }
       save.enriched = true;
     }
@@ -210,13 +211,13 @@ async function runEnrich() {
   }
 }
 
-// Once saves are enriched, embed them right away in an invisible page:
+// After an import, and enrichment if there is a key, embed new saves in an invisible page:
 // the model can't run here, since Chrome stops this script after ~30
 // seconds without events, and embedding many saves takes minutes.
 // Only one such page can be open; if it already is, it carries on.
 async function embedNew() {
   const { saves = {} } = await chrome.storage.local.get("saves");
-  if (!Object.values(saves).some((s) => (s.enriched || s.source === "linkedin") && !s.embedded)) return;
+  if (!Object.values(saves).some((s) => !s.embedded)) return;
   await chrome.offscreen
     .createDocument({ url: "offscreen.html", reasons: ["WORKERS"], justification: "Runs the embedding model on new saves" })
     .catch(() => {});

@@ -165,14 +165,17 @@
         │      "source:id" — ~1.5 KB a save; the save gets only
         │      `embedded: true`, which re-importing drops, and a missing
         │      vector is rebuilt, so the numbers always follow the saves
-        ├── ✅ only enriched saves are embedded — a title-only embedding
-        │      would never be redone once the description arrived
+        ├── ❌ only enriched saves are embedded — without a YouTube API
+        │      key no video is enriched, so search found none of them
+        ├── ✅ every save is embedded, a video without a description from
+        │      its title and channel — enrichment drops `embedded`, so it
+        │      is redone once the description arrives
         ├── When saves get embedded
         │   ├── ❌ only when the search page opens — new saves wait, and
         │   │      the first search after a big import waits minutes
         │   ├── ❌ in background.js — Chrome stops it after ~30 s idle,
         │   │      and a large run takes minutes
-        │   └── ✅ right after enrichment, in an invisible offscreen page
+        │   └── ✅ right after an import, in an invisible offscreen page
         │          that closes when done; it has no chrome.storage, so it
         │          gets the saves from background.js by message. The
         │          search page still embeds anything missed, after

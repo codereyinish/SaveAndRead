@@ -109,7 +109,7 @@ sources.addEventListener("click", (e) => {
   showMore();
 });
 
-// Saves enriched since the last import are usually embedded already, by the
+// Saves from the last import are usually embedded already, by the
 // invisible page background.js opens; this catches any it missed. The lock
 // is shared by every page of the extension: if that page is still embedding,
 // this waits for it, then finds nothing left, instead of doing the same saves.

@@ -1,6 +1,6 @@
 // Turns text into an embedding: 384 numbers that stand for what the text means,
 // and keeps those numbers in IndexedDB. Shared by the search page and the
-// invisible page that embeds new saves right after they are enriched.
+// invisible page that embeds new saves right after an import.
 // The model runs on your machine. Its weights (~118 MB) download from
 // Hugging Face the first time and the browser caches them.
 import { pipeline, env } from "./lib/transformers.min.js";
@@ -29,13 +29,13 @@ export function loadModel(progress_callback) {
   return pipeline("feature-extraction", MODEL, { dtype: "q8", device: "wasm", progress_callback });
 }
 
-// Each enriched save gets its 384 numbers, kept in IndexedDB by the save's
+// Each save gets its 384 numbers, kept in IndexedDB by the save's
 // "source:id": it stores them as raw numbers with no 10 MB cap, and
 // chrome.storage.local stays light for the popup and background, which read
-// every save. The save itself only gets `embedded: true`. Only enriched saves:
-// one embedded from its title alone would never be redone once its description
-// arrived. A LinkedIn save has nothing to fetch, its text is already whole,
-// so it is ready as soon as it's stored. A save is embedded again when re-importing has dropped its flag, or
+// every save. The save itself only gets `embedded: true`. Without a YouTube
+// API key a video is embedded from its title and channel; when its description
+// arrives, enrichment drops the flag. A save is embedded again when enrichment
+// or re-importing has dropped its flag, or
 // when its vector is missing, since the browser may clear IndexedDB when the
 // disk is full; the saves stay the source the vectors are rebuilt from.
 //
@@ -57,7 +57,7 @@ export async function embedSaves(embed, db, saves, markEmbedded, onProgress = ()
   const [storedKeys, storedVectors] = await Promise.all([idb(store.getAllKeys()), idb(store.getAll())]);
   // A post counts as stored only once its pieces were cut the current way.
   const stored = new Set(storedKeys.filter((k, i) => saves[k]?.type !== "post" || storedVectors[i]?.version === PIECES_VERSION));
-  const keys = Object.keys(saves).filter((k) => (saves[k].enriched || saves[k].source === "linkedin") && (!saves[k].embedded || !stored.has(k)));
+  const keys = Object.keys(saves).filter((k) => !saves[k].embedded || !stored.has(k));
 
   let i = 0;
   while (i < keys.length) {
