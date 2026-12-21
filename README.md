@@ -11,27 +11,27 @@
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license">
 </p>
 
-## Why
+## 💡 Why
 
-We doom-scroll LinkedIn and YouTube, find valuable posts and videos, and save
+📱 We doom-scroll LinkedIn and YouTube, find valuable posts and videos, and save
 them, sometimes spending real time reading and researching until we find the
 right ones. A month later we need that knowledge again and start over,
 searching the internet and going through a bunch of videos and articles to
 sort out the good ones, when the right ones were already saved during our last
-research or doom-scroll.
+research or doom-scroll. 😩
 
 SaveAndRead makes your saved items across YouTube and LinkedIn searchable by
-meaning, with everything staying on your computer.
+meaning, with everything staying on your computer. ✨
 
-## How it works
+## ⚙️ How it works
 
-1. **Import YouTube:** tick the playlists you want, or **Select all**, and
+1. 📺 **Import YouTube:** tick the playlists you want, or **Select all**, and
    click **Import selected**.
-2. **Import LinkedIn:** open your
+2. 💼 **Import LinkedIn:** open your
    [Saved posts](https://www.linkedin.com/my-items/saved-posts/), click
    **Import saved posts** and scroll through. LinkedIn blocks automated
-   scrolling, so you do the scrolling.
-3. **Search your saves:** get results from across LinkedIn and YouTube.
+   scrolling, so you do the scrolling. 👆
+3. 🔍 **Search your saves:** get results from across LinkedIn and YouTube. 🎯
 
 <table>
   <tr>
@@ -44,7 +44,7 @@ meaning, with everything staying on your computer.
   </tr>
 </table>
 
-## Install
+## 📦 Install
 
 SaveAndRead isn't on the Chrome Web Store yet, so it is installed from this
 repository. You need [Git](https://git-scm.com/) and
@@ -58,14 +58,14 @@ npm install          # copies the search model's engine into extension/lib
 
 Then open `chrome://extensions`, turn on **Developer mode**, click **Load
 unpacked** and choose the `extension` folder. The first search downloads the
-model once (~118 MB). For better YouTube results, add your own free YouTube
-Data API key in the popup.
+model once (~118 MB). ⏳ For better YouTube results, add your own free YouTube
+Data API key in the popup. 🔑
 
-## Under the hood
+## 🛠️ Under the hood
 
 A Manifest V3 extension with no server. Everything below runs in the browser.
 
-**Import.** Content scripts read your own YouTube playlist pages
+📥 **Import.** Content scripts read your own YouTube playlist pages
 (`youtube.js`) and LinkedIn Saved posts page (`linkedin.js`), only on an
 import you start, and hand items to the service worker (`background.js`),
 which stores them in `chrome.storage.local` keyed `source:id`. YouTube saves
@@ -74,7 +74,7 @@ your own key.
 Decided in [How do we get the saves?](docs/decisions.md#how-do-we-get-the-saves) and
 [How the LinkedIn import reads posts](docs/decisions.md#how-the-linkedin-import-reads-posts).
 
-**Tokenize and embed.** [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small)
+🧠 **Tokenize and embed.** [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small)
 (384-dim, 512-token context, ~100 languages, 8-bit ONNX, ~118 MB) runs through
 [Transformers.js](https://github.com/huggingface/transformers.js) on
 WebAssembly, single-threaded: in an offscreen document right after an import,
@@ -84,7 +84,7 @@ IndexedDB, keyed like the saves; a missing one is rebuilt from the save.
 Why this model, IndexedDB, the offscreen document and the worker:
 [How does search find saves by meaning?](docs/decisions.md#how-does-search-find-saves-by-meaning)
 
-**What is embedded.** A YouTube save is short: title, channel and the first
+✂️ **What is embedded.** A YouTube save is short: title, channel and the first
 300 characters of the description, one vector. A LinkedIn post can reach 3,000
 characters (~680 tokens), past the model's context, so it is chunked at
 paragraph breaks into pieces of up to 1,000 characters, hashtag- and link-only
@@ -92,23 +92,23 @@ lines dropped, one vector per piece. Why paragraph chunks, and why not
 overlap, a whole-post vector or late chunking:
 [How LinkedIn posts are cut for search](docs/decisions.md#how-linkedin-posts-are-cut-for-search).
 
-**Compare.** The query is embedded with the `query:` prefix and scored against
+📐 **Compare.** The query is embedded with the `query:` prefix and scored against
 every vector by dot product (cosine, since vectors are normalized); a post
 scores as its best piece. A linear scan over a few thousand vectors takes
 milliseconds, so there is no vector database (turned down in
 [How does search find saves by meaning?](docs/decisions.md#how-does-search-find-saves-by-meaning)).
 
-**Get your saves.** Results are ranked per source. For the LinkedIn posts on
+🎯 **Get your saves.** Results are ranked per source. For the LinkedIn posts on
 screen, the sentences of the best piece are embedded at query time, and one is
 highlighted only if it outscores its piece (see the end of
 [How LinkedIn posts are cut for search](docs/decisions.md#how-linkedin-posts-are-cut-for-search)).
 
-Every decision, with the alternatives turned down, is in
+📖 Every decision, with the alternatives turned down, is in
 [docs/decisions.md](docs/decisions.md).
 
-## Privacy
+## 🔒 Privacy
 
-Your saves and searches never leave your browser. The only outside
+🏠 Your saves and searches never leave your browser. The only outside
 connections are the one-time model download from Hugging Face, YouTube
 thumbnails, and, if you add a key, the YouTube Data API for video details.
 The full [privacy policy](docs/privacy.md) lists each one.
