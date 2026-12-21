@@ -9,10 +9,17 @@ const MODEL = "Xenova/multilingual-e5-small";
 
 // Load the engine from our own lib/ folder; by default the library would
 // fetch it from a CDN, and extensions may not run code from the internet.
+// The paths are found from this file's own address rather than through
+// chrome.runtime, which the search page's worker (worker.js) doesn't have.
 env.allowLocalModels = false;
+// Load the engine straight from lib/. With this cache on, the library copies
+// it into a blob: address first, unless it sees `chrome`, which a worker
+// doesn't have, and the extension may not run code from blob: addresses.
+// The engine ships inside the extension, so there's nothing to cache.
+env.useWasmCache = false;
 env.backends.onnx.wasm.wasmPaths = {
-  mjs: chrome.runtime.getURL("lib/ort-wasm-simd-threaded.mjs"),
-  wasm: chrome.runtime.getURL("lib/ort-wasm-simd-threaded.wasm"),
+  mjs: new URL("lib/ort-wasm-simd-threaded.mjs", import.meta.url).href,
+  wasm: new URL("lib/ort-wasm-simd-threaded.wasm", import.meta.url).href,
 };
 // Several threads need a cross-origin-isolated page, which an extension page isn't.
 env.backends.onnx.wasm.numThreads = 1;

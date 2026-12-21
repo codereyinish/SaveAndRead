@@ -1,6 +1,6 @@
 // The search page: embeds any saves still missing a vector, then ranks your
 // saves by how close in meaning they are to what you type.
-import { loadModel, embedSaves, openVectors, putVectors, idb, pieces } from "./embed.js";
+import { embedSaves, openVectors, putVectors, idb, pieces } from "./embed.js";
 
 const text = document.getElementById("text");
 const button = document.getElementById("search");
@@ -8,12 +8,80 @@ const status = document.getElementById("status");
 const results = document.getElementById("results");
 const more = document.getElementById("more");
 const sources = document.getElementById("sources");
+const progress = document.getElementById("progress");
+const bar = document.getElementById("bar");
 
-const started = performance.now();
-const embed = await loadModel((p) => {
-  if (p.status === "progress") status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`;
+// The status line: what the page is doing now, green once something is done.
+function say(message, kind = "") {
+  status.textContent = message;
+  status.className = kind;
+}
+
+// The bar under the tabs, filled to `share` (0 to 1). finishBar() fills it
+// and fades it out.
+function fillBar(share) {
+  progress.hidden = false;
+  progress.classList.remove("fade");
+  bar.style.width = `${Math.round(share * 100)}%`;
+}
+function finishBar() {
+  bar.style.width = "100%";
+  progress.classList.add("fade");
+  setTimeout(() => (progress.hidden = true), 600);
+}
+
+// The model runs in worker.js, a second thread, so the page never waits on
+// it. embed() has the model's own shape, texts in and { data, dims } out,
+// so embedSaves() and the search use it as before. The options are the
+// worker's own: mean pooling, normalized.
+const worker = new Worker("worker.js", { type: "module" });
+// If the worker can't start, say so, rather than "Loading the model…" forever.
+worker.onerror = (e) => {
+  progress.hidden = true;
+  say(`Couldn't load the model: ${e.message || "the worker could not start"}`, "error");
+};
+const waiting = new Map(); // request id → its promise's resolve and reject
+let nextId = 0;
+const embed = (input) =>
+  new Promise((resolve, reject) => {
+    const id = nextId++;
+    waiting.set(id, { resolve, reject });
+    worker.postMessage({ id, input });
+  });
+
+// Loading: the bar slides while the model loads from the browser's cache;
+// the first time, while it downloads, it fills with the percentage so far.
+const files = new Map(); // file → { loaded, total } bytes
+say("Loading the search model…");
+progress.hidden = false;
+progress.classList.add("loading");
+await new Promise((ready) => {
+  worker.onmessage = ({ data }) => {
+    if (data.ready) {
+      progress.classList.remove("loading");
+      return ready();
+    }
+    if (data.failed) {
+      progress.hidden = true;
+      return say(`Couldn't load the model: ${data.failed}`, "error");
+    }
+    if (data.progress) {
+      const p = data.progress;
+      if (p.status === "progress" && p.total) {
+        files.set(p.file, { loaded: p.loaded, total: p.total });
+        const all = [...files.values()];
+        const share = all.reduce((sum, f) => sum + f.loaded, 0) / all.reduce((sum, f) => sum + f.total, 0);
+        progress.classList.remove("loading");
+        fillBar(share);
+        say(`Downloading the search model (first time only)… ${Math.round(share * 100)}%`);
+      }
+      return;
+    }
+    const { resolve, reject } = waiting.get(data.id);
+    waiting.delete(data.id);
+    data.error ? reject(new Error(data.error)) : resolve(data);
+  };
 });
-status.textContent = `Model ready in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
 button.disabled = false;
 
 // Saves and their vectors, read once embedding is done so each search
@@ -56,13 +124,16 @@ if (q) {
   run();
 }
 
+// Saves still missing a vector are embedded first, with the bar filling as
+// they go; then a green tick says search is ready.
 async function embedMissing() {
   const { saves = {} } = await chrome.storage.local.get("saves");
-  const ready = status.textContent;
-  const count = await embedSaves(embed, db, saves, markEmbedded, (done, total) => {
-    status.textContent = `Embedding your saves: ${done} / ${total}`;
+  const count = await embedSaves(embed, db, saves, markEmbedded, (finished, total) => {
+    say("Getting your new saves ready for search…");
+    fillBar(finished / total);
   });
-  status.textContent = count ? `${ready} Embedded ${count} saves.` : ready;
+  if (!progress.hidden) finishBar();
+  say(count ? "✓ All saves ready" : "✓ Ready to search", "done");
 }
 
 // Re-read saves just before writing, so a playlist stored meanwhile isn't lost.
@@ -98,8 +169,15 @@ async function loadLibrary() {
   return { saves, vectors: new Map(keys.map((key, i) => [key, vectors[i]])) };
 }
 
+// Each search gets a number; a search started meanwhile makes it stop, so
+// an older, slower search never draws over a newer one.
+let searches = 0;
+
 async function run() {
   if (!text.value.trim()) return;
+  const id = ++searches;
+  button.classList.add("busy");
+  say("Reading your question…");
   // e5 was trained with a prefix: "query: " for what you search with,
   // "passage: " for what gets searched. Leaving it out lowers accuracy.
   const input = `query: ${text.value.trim()}`;
@@ -107,12 +185,15 @@ async function run() {
   // normalize: scale it to length 1, so comparing two texts is a plain dot product.
   const output = await embed(input, { pooling: "mean", normalize: true });
   const query = output.data;
+  if (id !== searches) return;
   lastQuery = query;
 
   // Score every embedded save by its dot product with the query: closer to 1
   // means closer in meaning. Keep them all, best first, split into one
   // ranking per source, and show TOP at a time.
   const { saves, vectors } = library ?? (await loadLibrary());
+  say(`Comparing with ${vectors.size.toLocaleString()} saves…`);
+  await new Promise(requestAnimationFrame); // let that line show first
   const all = [...vectors]
     .filter(([key]) => saves[key])
     .map(([key, vector]) => ({ save: saves[key], ...best(query, vector) }))
@@ -124,6 +205,13 @@ async function run() {
 
   results.replaceChildren();
   showMore();
+  button.classList.remove("busy");
+}
+
+// After a search, how many of each source were ranked.
+function summary() {
+  const { linkedin, youtube } = ranked;
+  return `✓ Ranked ${linkedin.length.toLocaleString()} LinkedIn saves and ${youtube.length.toLocaleString()} videos by meaning`;
 }
 
 // Adds the next TOP results below the ones shown, from the open tab's ranking.
@@ -143,26 +231,33 @@ async function markAnswers(next, rows) {
   const query = lastQuery;
   const posts = next.map((result, i) => ({ ...result, row: rows[i] })).filter(({ save }) => save.type === "post");
   const sentences = posts.map(({ save, piece }) => sentencesOf(pieces(save.text)[piece] ?? save.text));
-  if (!sentences.flat().length) return;
+  if (!sentences.flat().length) return say(summary(), "done");
+  say("Finding the answer in each post…");
   const output = await embed(sentences.flat().map((s) => `passage: ${s}`), { pooling: "mean", normalize: true });
   const size = output.dims[1];
   let r = 0;
-  posts.forEach(({ row }, j) => {
+  posts.forEach(({ row, score: pieceScore }, j) => {
     let top = -Infinity;
     let answer = null;
     for (const sentence of sentences[j]) {
       const score = dot(query, output.data.subarray(r * size, ++r * size));
       if (score > top) [top, answer] = [score, sentence];
     }
-    if (answer) row.markAnswer(answer);
+    // Marked only if that sentence matches the search better than its whole
+    // piece does: a question about a detail has one sentence that says it,
+    // while a topic is spread over the piece, and its "best" sentence is
+    // just a short line full of the query's words ("Save this for your AI
+    // engineering journey"), so nothing is marked.
+    if (answer && top > pieceScore) row.markAnswer(answer);
   });
+  if (query === lastQuery) say(summary(), "done");
 }
 
 // A piece's sentences: cut after ". ", "! " or "? " and at line breaks, so
-// each list item is its own. Bits under 20 characters ("1.", "#AI") are too
-// short to be an answer and are left out.
+// each list item is its own. Bits under 6 words ("1.", "Run it: Inference,
+// evaluation") are too short to be an answer and are left out.
 function sentencesOf(text) {
-  return text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length >= 20);
+  return text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(/\s+/).length >= 6);
 }
 
 

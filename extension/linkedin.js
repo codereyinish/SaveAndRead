@@ -1,8 +1,9 @@
-// Runs inside your LinkedIn Saved posts page only. Reads the saves on the
-// page, and the ones LinkedIn adds as you go further down (first through a
-// "Show more results" button, later by loading more as you scroll), and
-// hands them to background.js to store. It only reads the page: it never
-// scrolls or clicks, so the import goes at your pace.
+// Runs inside your LinkedIn Saved posts page only. Nothing is read until you
+// click "Import saved posts" in the bar it shows at the top. Then it reads
+// the saves on the page, and the ones LinkedIn adds as you go further down
+// (first through a "Show more results" button, later by loading more as you
+// scroll), and hands them to background.js to store. It only reads the page:
+// it never scrolls or clicks, so the import goes at your pace.
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -13,12 +14,19 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const POSTS = "[data-chameleon-result-urn]";
 
 const seen = new Set(); // ids already read on this visit, so none is read twice
-const strip = showStrip("SaveAndRead: looking for your saved posts…");
+const strip = showStrip("SaveAndRead can import the posts saved on this page.");
 let reading = false;
 
-start();
+const importButton = document.createElement("button");
+importButton.textContent = "Import saved posts";
+importButton.style.cssText =
+  "margin-left:12px;padding:5px 14px;border:0;border-radius:999px;" +
+  "background:#2E5AAC;color:#fff;font:inherit;cursor:pointer;";
+importButton.addEventListener("click", start, { once: true });
+strip.append(importButton);
 
 async function start() {
+  strip.textContent = "SaveAndRead: looking for your saved posts…";
   await waitFor(POSTS);
   if (!document.querySelector(POSTS)) {
     strip.textContent = "SaveAndRead: found 0 posts — LinkedIn may have changed this page.";

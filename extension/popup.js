@@ -15,6 +15,7 @@ document.getElementById("search").addEventListener("click", () => {
 document.getElementById("stop").addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "stop-import" });
   status.textContent = "Import stopped. Everything imported so far is kept.";
+  status.className = "error";
 });
 
 // Re-reads your Playlists page. The popup closes while that tab opens;
@@ -97,7 +98,11 @@ document.getElementById("none").addEventListener("click", () => {
 // Imports the ticked playlists one by one in a new tab.
 document.getElementById("import").addEventListener("click", () => {
   const ids = boxes().filter((b) => b.checked).map((b) => b.value);
-  if (!ids.length) return (status.textContent = "Tick at least one playlist.");
+  if (!ids.length) {
+    status.textContent = "Tick at least one playlist.";
+    status.className = "error";
+    return;
+  }
   chrome.runtime.sendMessage({ type: "import-selected", ids });
 });
 
@@ -128,7 +133,9 @@ async function showDetails() {
   if (youtubeKey) keyInput.placeholder = "Key saved";
   details.textContent = enrichError
     ? `Couldn't fetch details: ${enrichError}`
-    : `Details: ${done.toLocaleString()} of ${youtube.length.toLocaleString()} videos`;
+    : `Details: ${done.toLocaleString()} of ${youtube.length.toLocaleString()} videos${done === youtube.length && done ? " ✓" : ""}`;
+  // Red if fetching failed, green once every video has its details.
+  details.className = enrichError ? "error" : done === youtube.length && done ? "ok" : "";
   const posts = linkedin.filter((s) => s.type === "post").length;
   const links = linkedin.length - posts;
   linkedinCount.textContent = `LinkedIn: ${posts.toLocaleString()} posts, ${links.toLocaleString()} links`;

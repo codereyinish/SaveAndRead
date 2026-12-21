@@ -3,10 +3,21 @@
 <head>
   <meta charset="utf-8">
   <style>
+    /* The extension's palette, the same on the search page: blue for the main
+       action, red for stopping and errors, green for done, grey for the rest. */
+    :root { --accent: #2E5AAC; --ok: #15803D; --danger: #B91C1C; }
     body { width: 360px; margin: 0; padding: 16px; font: 14px system-ui, sans-serif; color: #1a1a1a; }
     h1 { font-size: 15px; margin: 0 0 12px; }
     h2 { font-size: 14px; margin: 0; }
-    button { padding: 8px; font: inherit; cursor: pointer; }
+    button { padding: 8px; font: inherit; cursor: pointer; border: 1px solid #d4d4d8; border-radius: 6px; background: #fff; color: #1a1a1a; }
+    button:hover { background: #f4f4f5; }
+    .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .primary:hover { background: #244A8F; }
+    .danger { color: var(--danger); border-color: #fca5a5; }
+    .danger:hover { background: #fef2f2; }
+    .error { color: var(--danger) !important; }
+    .ok { color: var(--ok) !important; }
+    input[type="checkbox"] { accent-color: var(--accent); }
     .row { display: flex; gap: 8px; margin-bottom: 8px; }
     .row button { flex: 1; }
     .head { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; }
@@ -30,7 +41,7 @@
   </style>
 </head>
 <body>
-  <button id="search">Search your saves</button>
+  <button id="search" class="primary">Search your saves</button>
 
   <div class="head">
     <h2>Your playlists</h2>
@@ -44,8 +55,8 @@
   <div id="list"></div>
   <div id="summary"></div>
   <div class="row">
-    <button id="import">Import selected</button>
-    <button id="stop">Stop import</button>
+    <button id="import" class="primary">Import selected</button>
+    <button id="stop" class="danger">Stop import</button>
   </div>
   <p id="status"></p>
 
@@ -54,7 +65,7 @@
   </div>
   <div class="row">
     <input id="key" type="password" placeholder="YouTube API key">
-    <button id="save-key">Save</button>
+    <button id="save-key" class="primary">Save</button>
   </div>
   <div id="details"></div>
   <div id="linkedin-count"></div>
