@@ -4,12 +4,24 @@
   <meta charset="utf-8">
   <title>SaveAndRead — search</title>
   <style>
+    :root { --accent: #1D4ED8; --ok: #15803D; --danger: #B91C1C; }
     body { max-width: 720px; margin: 40px auto; padding: 0 16px; font: 15px system-ui, sans-serif; color: #1a1a1a; }
     h1 { font-size: 20px; margin: 0 0 16px; }
     .row { display: flex; gap: 8px; }
     #text { flex: 1; padding: 8px 10px; font: inherit; }
     button { padding: 8px 14px; font: inherit; cursor: pointer; }
     #status { color: #555; margin: 12px 0; }
+    #status.done { color: var(--ok); }
+    #status.error { color: var(--danger); }
+    /* A thin bar that fills while the model downloads or saves are embedded. */
+    #progress { height: 4px; margin-top: 14px; border-radius: 2px; background: #e8eaf3; overflow: hidden; transition: opacity .6s; }
+    #progress.fade { opacity: 0; }
+    #progress[hidden] { display: none; }
+    #bar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+    /* A small turning ring on the Search button while a search runs. */
+    #search.busy::after { content: ""; display: inline-block; width: 11px; height: 11px; margin-left: 8px; vertical-align: -1px;
+      border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     #sources { display: flex; gap: 6px; margin-top: 12px; }
     #sources button { padding: 4px 12px; font-size: 14px; border: 1px solid #ccc; border-radius: 999px; background: #fff; }
     #sources button[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
@@ -46,6 +58,7 @@
     <button data-source="linkedin" aria-pressed="true">LinkedIn</button>
     <button data-source="youtube" aria-pressed="false">YouTube</button>
   </div>
+  <div id="progress" hidden><div id="bar"></div></div>
   <p id="status">Loading the model…</p>
   <ol id="results"></ol>
   <button id="more" hidden>Load more</button>

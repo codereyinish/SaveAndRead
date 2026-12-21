@@ -8,6 +8,27 @@ const status = document.getElementById("status");
 const results = document.getElementById("results");
 const more = document.getElementById("more");
 const sources = document.getElementById("sources");
+const progress = document.getElementById("progress");
+const bar = document.getElementById("bar");
+
+// The status line: what the page is doing now, green once something is done.
+function say(message, kind = "") {
+  status.textContent = message;
+  status.className = kind;
+}
+
+// The bar under the tabs, filled to `share` (0 to 1). finishBar() fills it
+// and fades it out.
+function fillBar(share) {
+  progress.hidden = false;
+  progress.classList.remove("fade");
+  bar.style.width = `${Math.round(share * 100)}%`;
+}
+function finishBar() {
+  bar.style.width = "100%";
+  progress.classList.add("fade");
+  setTimeout(() => (progress.hidden = true), 600);
+}
 
 // The model runs in worker.js, a second thread, so the page never waits on
 // it. embed() has the model's own shape, texts in and { data, dims } out,
@@ -15,7 +36,7 @@ const sources = document.getElementById("sources");
 // worker's own: mean pooling, normalized.
 const worker = new Worker("worker.js", { type: "module" });
 // If the worker can't start, say so, rather than "Loading the model…" forever.
-worker.onerror = (e) => (status.textContent = `Couldn't load the model: ${e.message}`);
+worker.onerror = (e) => say(`Couldn't load the model: ${e.message}`, "error");
 const waiting = new Map(); // request id → its promise's resolve and reject
 let nextId = 0;
 const embed = (input) =>
@@ -25,13 +46,15 @@ const embed = (input) =>
     worker.postMessage({ id, input });
   });
 
-const started = performance.now();
 await new Promise((ready) => {
   worker.onmessage = ({ data }) => {
     if (data.ready) return ready();
     if (data.progress) {
       const p = data.progress;
-      if (p.status === "progress") status.textContent = `Downloading ${p.file}: ${Math.round(p.progress)}%`;
+      if (p.status === "progress") {
+        say("Downloading the search model (first time only)…");
+        fillBar(p.progress / 100);
+      }
       return;
     }
     const { resolve, reject } = waiting.get(data.id);
@@ -39,7 +62,6 @@ await new Promise((ready) => {
     data.error ? reject(new Error(data.error)) : resolve(data);
   };
 });
-status.textContent = `Model ready in ${((performance.now() - started) / 1000).toFixed(1)} s.`;
 button.disabled = false;
 
 // Saves and their vectors, read once embedding is done so each search
@@ -65,6 +87,13 @@ sources.addEventListener("click", (e) => {
   for (const b of sources.children) b.setAttribute("aria-pressed", b === choice);
   results.replaceChildren();
   showMore();
+  button.classList.remove("busy");
+}
+
+// After a search, how many of each source were ranked.
+function summary() {
+  const { linkedin, youtube } = ranked;
+  return `✓ Ranked ${linkedin.length.toLocaleString()} LinkedIn saves and ${youtube.length.toLocaleString()} videos by meaning`;
 });
 
 // Saves enriched since the last import are usually embedded already, by the
@@ -82,13 +111,16 @@ if (q) {
   run();
 }
 
+// Saves still missing a vector are embedded first, with the bar filling as
+// they go; then a green tick says search is ready.
 async function embedMissing() {
   const { saves = {} } = await chrome.storage.local.get("saves");
-  const ready = status.textContent;
-  const count = await embedSaves(embed, db, saves, markEmbedded, (done, total) => {
-    status.textContent = `Embedding your saves: ${done} / ${total}`;
+  const count = await embedSaves(embed, db, saves, markEmbedded, (finished, total) => {
+    say("Getting your new saves ready for search…");
+    fillBar(finished / total);
   });
-  status.textContent = count ? `${ready} Embedded ${count} saves.` : ready;
+  if (!progress.hidden) finishBar();
+  say(count ? "✓ All saves ready" : "✓ Ready to search", "done");
 }
 
 // Re-read saves just before writing, so a playlist stored meanwhile isn't lost.
@@ -124,8 +156,15 @@ async function loadLibrary() {
   return { saves, vectors: new Map(keys.map((key, i) => [key, vectors[i]])) };
 }
 
+// Each search gets a number; a search started meanwhile makes it stop, so
+// an older, slower search never draws over a newer one.
+let searches = 0;
+
 async function run() {
   if (!text.value.trim()) return;
+  const id = ++searches;
+  button.classList.add("busy");
+  say("Reading your question…");
   // e5 was trained with a prefix: "query: " for what you search with,
   // "passage: " for what gets searched. Leaving it out lowers accuracy.
   const input = `query: ${text.value.trim()}`;
@@ -133,12 +172,15 @@ async function run() {
   // normalize: scale it to length 1, so comparing two texts is a plain dot product.
   const output = await embed(input, { pooling: "mean", normalize: true });
   const query = output.data;
+  if (id !== searches) return;
   lastQuery = query;
 
   // Score every embedded save by its dot product with the query: closer to 1
   // means closer in meaning. Keep them all, best first, split into one
   // ranking per source, and show TOP at a time.
   const { saves, vectors } = library ?? (await loadLibrary());
+  say(`Comparing with ${vectors.size.toLocaleString()} saves…`);
+  await new Promise(requestAnimationFrame); // let that line show first
   const all = [...vectors]
     .filter(([key]) => saves[key])
     .map(([key, vector]) => ({ save: saves[key], ...best(query, vector) }))
@@ -150,6 +192,13 @@ async function run() {
 
   results.replaceChildren();
   showMore();
+  button.classList.remove("busy");
+}
+
+// After a search, how many of each source were ranked.
+function summary() {
+  const { linkedin, youtube } = ranked;
+  return `✓ Ranked ${linkedin.length.toLocaleString()} LinkedIn saves and ${youtube.length.toLocaleString()} videos by meaning`;
 }
 
 // Adds the next TOP results below the ones shown, from the open tab's ranking.
@@ -169,7 +218,8 @@ async function markAnswers(next, rows) {
   const query = lastQuery;
   const posts = next.map((result, i) => ({ ...result, row: rows[i] })).filter(({ save }) => save.type === "post");
   const sentences = posts.map(({ save, piece }) => sentencesOf(pieces(save.text)[piece] ?? save.text));
-  if (!sentences.flat().length) return;
+  if (!sentences.flat().length) return say(summary(), "done");
+  say("Finding the answer in each post…");
   const output = await embed(sentences.flat().map((s) => `passage: ${s}`), { pooling: "mean", normalize: true });
   const size = output.dims[1];
   let r = 0;
@@ -187,6 +237,7 @@ async function markAnswers(next, rows) {
     // engineering journey"), so nothing is marked.
     if (answer && top > pieceScore) row.markAnswer(answer);
   });
+  if (query === lastQuery) say(summary(), "done");
 }
 
 // A piece's sentences: cut after ". ", "! " or "? " and at line breaks, so
