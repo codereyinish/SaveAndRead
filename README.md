@@ -17,27 +17,46 @@
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license">
 </p>
 
-<p align="center">
-  <img src="docs/images/search-linkedin.png" width="760" alt="Searching LinkedIn saves for 'learning LLM', with the answering sentence highlighted">
-</p>
-
 ## Why
 
-Scrolling LinkedIn and YouTube, we save the posts and videos we think will be
-useful later. They pile up in the same few lists, hundreds deep. When the
-moment comes and you search for help, the answer you already found is often
-sitting in your saves, and you never see it: the lists have no search, and
-scrolling them by hand takes longer than starting over.
+You scroll LinkedIn and YouTube, find something genuinely useful, and save it.
+Maybe you read it, maybe you spend an evening researching until you find the
+right few articles and videos. A month later you need that same knowledge, and
+you start over: searching the internet, sitting through videos, sorting the
+good ones from the rest. All the while, the answers you already picked out are
+sitting in your saved lists, which have no search.
 
-SaveAndRead imports what you saved on YouTube and LinkedIn and lets you search
-it by what it means. Type *"how to prepare for an AI engineer interview"* and
-it finds the interview-experience post you saved last month, even if it never
-uses those words. A small search model runs inside Chrome itself: your saves
-and your searches stay on your computer.
+SaveAndRead makes everything you saved on YouTube and LinkedIn searchable by
+meaning, so the research you already did is one search away. It all stays on
+your computer.
 
-## How to use
+## How it works
 
-### Download
+**1. Open the extension and import.** Tick the YouTube playlists you want,
+Watch later and Liked videos included, and click **Import selected**. For
+LinkedIn, open your [Saved posts](https://www.linkedin.com/my-items/saved-posts/)
+page and click **Import saved posts**.
+
+**2. Keep browsing.** The import runs in the background. New saves are
+prepared for search on their own, and you can turn on a daily check so new
+YouTube saves come in without you.
+
+**3. Search.** Click **Search your saves** and type what you're looking for,
+in your own words. Results come in two tabs, LinkedIn and YouTube, best match
+first, and in a long post the sentence that answers you is highlighted.
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="30%"><img src="docs/images/popup.png" width="240" alt="The extension popup"><br><sub>1. Pick playlists and import</sub></td>
+    <td align="center" valign="top" width="70%"><img src="docs/images/search-linkedin.png" width="520" alt="LinkedIn results with the answering sentence highlighted"><br><sub>3. LinkedIn results, answer highlighted</sub></td>
+  </tr>
+  <tr>
+    <td></td>
+    <td align="center" valign="top"><img src="docs/images/search-youtube.png" width="520" alt="YouTube results"><br><sub>3. The same search in your YouTube saves</sub></td>
+  </tr>
+</table>
+
+## Install
 
 SaveAndRead isn't on the Chrome Web Store yet, so it is installed from this
 repository. You need [Git](https://git-scm.com/) and
@@ -49,33 +68,12 @@ cd SaveAndRead
 npm install          # copies the search model's engine into extension/lib
 ```
 
-Then load it into Chrome:
+Then open `chrome://extensions`, turn on **Developer mode**, click **Load
+unpacked** and choose the `extension` folder. The first search downloads the
+model once (~118 MB). For better YouTube results, add your own free YouTube
+Data API key in the popup.
 
-1. Open `chrome://extensions` and turn on **Developer mode** (top right).
-2. Click **Load unpacked** and choose the `extension` folder.
-3. Pin SaveAndRead from the puzzle-piece menu so its icon stays in the toolbar.
-
-### Run
-
-1. **YouTube:** open the popup, click **↻ Refresh**, tick the playlists you
-   want and click **Import selected**.
-2. **LinkedIn:** on your [Saved posts](https://www.linkedin.com/my-items/saved-posts/)
-   page, click **Import saved posts**, then scroll as far back as you like.
-3. **Search:** click **Search your saves** and type what you're looking for.
-   The first time, the search model downloads once (~118 MB).
-
-<table>
-  <tr>
-    <td align="center" valign="top"><img src="docs/images/popup.png" width="280" alt="The popup"><br><sub>Pick playlists and import from the popup</sub></td>
-    <td align="center" valign="top"><img src="docs/images/search-youtube.png" width="480" alt="YouTube results"><br><sub>Videos ranked by meaning, in the YouTube tab</sub></td>
-  </tr>
-</table>
-
-For better YouTube results, add your own free YouTube Data API key in the
-popup. To keep YouTube up to date on its own, tick **Check ticked playlists
-daily**.
-
-## How it works
+## Under the hood
 
 A Manifest V3 extension with no server. Everything below runs in the browser.
 
