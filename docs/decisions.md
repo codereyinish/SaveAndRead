@@ -2,8 +2,9 @@
 
 ✅ chosen · ❌ turned down · ⏸ later, if needed — with the one-line reason.
 
+## How do we get the saves?
+
 ```
-How do we get the saves?
 ├── Official APIs
 │   └── ❌ YouTube's API can't read Watch Later; LinkedIn has none for saved posts
 ├── Screen recording
@@ -55,13 +56,19 @@ How do we get the saves?
     └── LinkedIn saved posts
         ├── ❌ extension scrolls by itself — automation can get accounts restricted
         └── ✅ you scroll, extension only reads — looks like normal browsing
+```
 
-How much access does the extension get?
+## How much access does the extension get?
+
+```
 ├── ✅ content scripts only on YouTube playlist pages and your Playlists page;
 │      saves files like a download link, so no "downloads" permission
 └── ✅ "storage" — keeps saves (and later, vectors) inside the extension
+```
 
-Where does the data live?
+## Where does the data live?
+
+```
 ├── ❌ localStorage — belongs to the website the script runs on, and the
 │      background worker can't reach it
 ├── ❌ chrome.storage.sync — follows your Google account, but holds 100 KB
@@ -74,8 +81,11 @@ Where does the data live?
 │      if lost, so saves stay the single source of truth
 └── ⏸ sync across devices through Google Drive's hidden app folder —
        only once a second device is in use
+```
 
-How are saves held so one can be found by its id?
+## How are saves held so one can be found by its id?
+
+```
 ├── ❌ an array of saves — finding one means checking each in turn: O(n)
 ├── ✅ an object keyed by "source:id" — a hash map: O(1) on average
 │   ├── a hash function turns the key's text into a number, always the
@@ -89,11 +99,17 @@ How are saves held so one can be found by its id?
 │          size: one O(n) step, rare, so each insert is O(1) amortized
 └── used by: importing a video twice updates it instead of copying it, and
        the planned check for new videos asks "is this id saved?" per video
+```
 
-What does the user get?
+## What does the user get?
+
+```
 └── ✅ a search box — type anything, get your saves closest in meaning
+```
 
-How does search find saves by meaning?
+## How does search find saves by meaning?
+
+```
 └── ✅ embedding model
     ├── What text represents a save?
     │   ├── ✅ title + channel — one save = one chunk, no splitting

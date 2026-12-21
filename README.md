@@ -82,6 +82,8 @@ import you start, and hand items to the service worker (`background.js`),
 which stores them in `chrome.storage.local` keyed `source:id`. YouTube saves
 are optionally enriched with descriptions from the YouTube Data API, using
 your own key.
+Decided in [How do we get the saves?](docs/decisions.md#how-do-we-get-the-saves) and
+[How the LinkedIn import reads posts](docs/decisions.md#how-the-linkedin-import-reads-posts).
 
 **Tokenize and embed.** [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small)
 (384-dim, 512-token context, ~100 languages, 8-bit ONNX, ~118 MB) runs through
@@ -90,23 +92,27 @@ WebAssembly, single-threaded: in an offscreen document right after an import,
 and in a Web Worker on the search page so the UI never blocks. Passages get
 e5's `passage:` prefix, mean pooling, L2 normalization. Vectors live in
 IndexedDB, keyed like the saves; a missing one is rebuilt from the save.
+Why this model, IndexedDB, the offscreen document and the worker:
+[How does search find saves by meaning?](docs/decisions.md#how-does-search-find-saves-by-meaning)
 
 **What is embedded.** A YouTube save is short: title, channel and the first
 300 characters of the description, one vector. A LinkedIn post can reach 3,000
 characters (~680 tokens), past the model's context, so it is chunked at
 paragraph breaks into pieces of up to 1,000 characters, hashtag- and link-only
-lines dropped, one vector per piece. Why paragraph chunks with best-piece
-scoring, and why not overlap, a whole-post vector or late chunking:
+lines dropped, one vector per piece. Why paragraph chunks, and why not
+overlap, a whole-post vector or late chunking:
 [How LinkedIn posts are cut for search](docs/decisions.md#how-linkedin-posts-are-cut-for-search).
 
 **Compare.** The query is embedded with the `query:` prefix and scored against
 every vector by dot product (cosine, since vectors are normalized); a post
 scores as its best piece. A linear scan over a few thousand vectors takes
-milliseconds, so there is no vector database.
+milliseconds, so there is no vector database (turned down in
+[How does search find saves by meaning?](docs/decisions.md#how-does-search-find-saves-by-meaning)).
 
 **Get your saves.** Results are ranked per source. For the LinkedIn posts on
 screen, the sentences of the best piece are embedded at query time, and one is
-highlighted only if it outscores its piece.
+highlighted only if it outscores its piece (see the end of
+[How LinkedIn posts are cut for search](docs/decisions.md#how-linkedin-posts-are-cut-for-search)).
 
 Every decision, with the alternatives turned down, is in
 [docs/decisions.md](docs/decisions.md).
