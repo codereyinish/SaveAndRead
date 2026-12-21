@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SaveAndRead",
-  "version": "0.12.0",
-  "description": "Search what you saved on YouTube and LinkedIn by meaning. Runs in your browser; your saves never leave it.",
+  "version": "0.13.14",
+  "description": "Search semantically on anything you save on the internet. Works with YouTube and LinkedIn today.",
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "permissions": ["storage", "alarms", "offscreen"],
   "action": {
