@@ -18,8 +18,10 @@ them, sometimes spending real time reading and researching until we find the
 right ones. A month later we need that knowledge again and start over,
 searching the internet and going through a bunch of videos and articles to
 sort out the good ones, when the right ones were already saved during our last
-research or doom-scroll. SaveAndRead makes your saved items across YouTube and
-LinkedIn searchable by meaning, with everything staying on your computer.
+research or doom-scroll.
+
+SaveAndRead makes your saved items across YouTube and LinkedIn searchable by
+meaning, with everything staying on your computer.
 
 ## How it works
 
