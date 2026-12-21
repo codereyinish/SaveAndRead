@@ -7,22 +7,27 @@ The text to paste into the Chrome Web Store Developer Dashboard, field by field.
 **Name:** SaveAndRead
 
 **Summary** (up to 132 characters):
-Search what you saved on YouTube and LinkedIn by meaning. Runs in your browser; your saves never leave it.
+Search semantically on anything you save on the internet. Works with YouTube and LinkedIn today.
 
-**Category:** Productivity
+**Category:** Tools
 
 **Description:**
 
-You save videos and posts to come back to them, then can't find them again. SaveAndRead imports what you saved on YouTube and LinkedIn and lets you search it by meaning, not just by words in the title.
+Search semantically on anything you save on the internet. Works with YouTube and LinkedIn today.
 
-Type "how to prepare for an AI engineer interview" and it finds the interview experience post you saved last month, even if it never uses those words. Results come in two tabs, LinkedIn and YouTube, each ranked best first. In a long LinkedIn post, the sentence that answers your search is highlighted.
+You save videos and posts to come back to later, then can't find them when you need them. Type "how to prepare for an AI engineer interview" and SaveAndRead can find the interview story you saved last month, even if it never uses those words.
 
 How it works:
-• Import your YouTube playlists from the extension, and your LinkedIn saved posts from LinkedIn's Saved posts page with one click.
-• A small search model runs on your computer. Your saves and your searches are never sent anywhere.
-• Optionally add your own YouTube API key to bring in each video's description, for better results.
+1. Import YouTube: tick the playlists you want and click Import selected.
+2. Import LinkedIn: open your Saved posts page, click Import saved posts and scroll through your posts.
+3. Search: results come in two tabs, LinkedIn and YouTube, best match first.
 
-SaveAndRead has no account, no server and no tracking.
+Private by design:
+Search runs on your computer. There is no account, no server and no tracking. The first search downloads the search model once (about 118 MB).
+
+Optional: add your own YouTube API key for better video results. Video IDs are then sent to YouTube to fetch each video's details.
+
+SaveAndRead is not affiliated with YouTube or LinkedIn.
 
 **Screenshots** (1280×800): the search page with LinkedIn results and a highlighted answer; the popup; the YouTube tab.
 
