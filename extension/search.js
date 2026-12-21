@@ -147,22 +147,27 @@ async function markAnswers(next, rows) {
   const output = await embed(sentences.flat().map((s) => `passage: ${s}`), { pooling: "mean", normalize: true });
   const size = output.dims[1];
   let r = 0;
-  posts.forEach(({ row }, j) => {
+  posts.forEach(({ row, score: pieceScore }, j) => {
     let top = -Infinity;
     let answer = null;
     for (const sentence of sentences[j]) {
       const score = dot(query, output.data.subarray(r * size, ++r * size));
       if (score > top) [top, answer] = [score, sentence];
     }
-    if (answer) row.markAnswer(answer);
+    // Marked only if that sentence matches the search better than its whole
+    // piece does: a question about a detail has one sentence that says it,
+    // while a topic is spread over the piece, and its "best" sentence is
+    // just a short line full of the query's words ("Save this for your AI
+    // engineering journey"), so nothing is marked.
+    if (answer && top > pieceScore) row.markAnswer(answer);
   });
 }
 
 // A piece's sentences: cut after ". ", "! " or "? " and at line breaks, so
-// each list item is its own. Bits under 20 characters ("1.", "#AI") are too
-// short to be an answer and are left out.
+// each list item is its own. Bits under 6 words ("1.", "Run it: Inference,
+// evaluation") are too short to be an answer and are left out.
 function sentencesOf(text) {
-  return text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length >= 20);
+  return text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s.split(/\s+/).length >= 6);
 }
 
 
