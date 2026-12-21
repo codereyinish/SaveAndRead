@@ -19,9 +19,17 @@
 
 ## Why
 
-You save useful posts and videos while scrolling, then a month later search
-the internet all over again for the same thing. The answer was already in
-your saves. SaveAndRead makes them searchable by meaning, all on your computer.
+We doom-scroll LinkedIn and YouTube, find valuable posts and videos, and save
+them. Sometimes we spend real time on them, reading and researching until we
+find the right ones.
+
+A month later we need that knowledge again, and we start over: searching the
+internet, going through a bunch of videos and articles to sort out the good
+ones. The right ones were already saved during our last research or
+doom-scroll.
+
+SaveAndRead makes your saved items across YouTube and LinkedIn searchable by
+meaning, with everything staying on your computer.
 
 ## How it works
 
