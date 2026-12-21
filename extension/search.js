@@ -107,13 +107,6 @@ sources.addEventListener("click", (e) => {
   for (const b of sources.children) b.setAttribute("aria-pressed", b === choice);
   results.replaceChildren();
   showMore();
-  button.classList.remove("busy");
-}
-
-// After a search, how many of each source were ranked.
-function summary() {
-  const { linkedin, youtube } = ranked;
-  return `✓ Ranked ${linkedin.length.toLocaleString()} LinkedIn saves and ${youtube.length.toLocaleString()} videos by meaning`;
 });
 
 // Saves enriched since the last import are usually embedded already, by the
