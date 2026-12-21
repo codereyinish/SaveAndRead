@@ -46,20 +46,27 @@ meaning, with everything staying on your computer.
 
 ## 📦 Install
 
-SaveAndRead isn't on the Chrome Web Store yet, so it is installed from this
-repository. You need [Git](https://git-scm.com/) and
-[Node.js](https://nodejs.org/) for the one-time setup.
+**[Add SaveAndRead to Chrome](https://chromewebstore.google.com/detail/mgpnlckhaekclpbkeecdjfpgoneepndd)**
+from the Chrome Web Store, then pin it from the puzzle icon in the toolbar.
+
+The first search downloads the search model once (~118 MB). For better YouTube
+results, add your own free YouTube Data API key in the popup.
+
+<details>
+<summary>Install from source</summary>
+
+You need [Git](https://git-scm.com/) and [Node.js](https://nodejs.org/).
 
 ```sh
 git clone https://github.com/codereyinish/SaveAndRead.git
 cd SaveAndRead
-npm install          # copies the search model's engine into extension/lib
+npm install
 ```
 
 Then open `chrome://extensions`, turn on **Developer mode**, click **Load
-unpacked** and choose the `extension` folder. The first search downloads the
-model once (~118 MB). For better YouTube results, add your own free YouTube
-Data API key in the popup.
+unpacked** and choose the `extension` folder.
+
+</details>
 
 ## 🛠️ Under the hood
 
