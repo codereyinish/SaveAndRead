@@ -35,8 +35,14 @@
     │   │   │   └── ✅ no such run in the first rows, a big batch of new videos —
     │   │   │          scroll through everything instead
     │   │   ├── ⏸ notice videos removed from a playlist — needs a full scroll
-    │   │   └── ✅ once a day, the ticked playlists in a background tab —
-    │   │          new videos arrive without opening anything
+    │   │   ├── ✅ once a day, the ticked playlists in a background tab —
+    │   │   │      new videos arrive without opening anything
+    │   │   ├── ❌ ↻ Refresh checks every playlist imported before — one page
+    │   │   │      load each, even for playlists with nothing new
+    │   │   └── ✅ ↻ Refresh checks the imported playlists whose count changed,
+    │   │          the same way — you can't tell which playlist has new videos;
+    │   │          a video added and one removed leave the count unchanged,
+    │   │          and Import selected catches those
     │   ├── ❌ import all playlists blindly — 223 playlists, mostly gym and recipes
     │   ├── ❌ "Watch Later" and "This playlist" buttons — the checklist already
     │   │      lists Watch later and every playlist of yours, so they repeated it

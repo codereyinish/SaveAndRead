@@ -76,7 +76,7 @@ A Manifest V3 extension with no server. Everything below runs in the browser.
 import you start, and hand items to the service worker (`background.js`),
 which stores them in `chrome.storage.local` keyed `source:id`. YouTube saves
 are enriched with descriptions from the YouTube Data API, using the
-extension's own key or yours.
+extension's own key.
 Decided in [How do we get the saves?](docs/decisions.md#how-do-we-get-the-saves) and
 [How the LinkedIn import reads posts](docs/decisions.md#how-the-linkedin-import-reads-posts).
 

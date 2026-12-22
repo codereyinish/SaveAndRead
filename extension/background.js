@@ -5,6 +5,10 @@ const PLAYLISTS_URL = "https://www.youtube.com/feed/playlists";
 
 // How long the "done" strip stays visible before the tab closes or moves on.
 const DONE_PAUSE_MS = 2000;
+// After Refresh switches you back, wait for the tab to settle before
+// reopening the popup; "✓ Refreshed" then stays this long.
+const POPUP_PAUSE_MS = 300;
+const REFRESHED_MS = 3000;
 
 // The tab we opened for an import. Visiting a playlist on your own
 // does not start an import; only a tab opened from the popup does.
@@ -14,10 +18,17 @@ const getImport = async () => (await chrome.storage.session.get("import")).impor
 const setImport = (state) => chrome.storage.session.set({ import: state });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  // "↻ Refresh" in the popup: open your Playlists page to list them.
+  // "↻ Refresh" in the popup: open your Playlists page to list them, then
+  // check the imported playlists whose count changed for new videos. The
+  // Playlists page must be in front: YouTube only loads more playlists as a
+  // visible page scrolls. Once read, you're back on the tab you were on, and
+  // the checks run in the background. refresh marks the state so the popup
+  // can show "Finding new videos…".
   if (message.type === "refresh-playlists") {
-    chrome.tabs.create({ url: PLAYLISTS_URL }, (tab) => {
-      setImport({ tabId: tab.id });
+    chrome.tabs.query({ active: true, currentWindow: true }).then(([current]) => {
+      chrome.tabs.create({ url: PLAYLISTS_URL }, (tab) => {
+        setImport({ tabId: tab.id, refresh: true, returnTo: current?.id });
+      });
     });
   }
 
@@ -41,15 +52,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   // The list of playlists is stored for the popup; the Playlists tab closes.
+  // Then each playlist imported before whose count changed is checked for new
+  // videos, in a tab in the background, as the daily check does. A video added
+  // and one removed leave the count unchanged; Import selected catches those.
   if (message.type === "playlists-found") {
-    chrome.storage.local.set({ playlists: message.playlists }).then(async () => {
-      await setImport({});
+    Promise.all([chrome.storage.local.get(["playlists", "saves"]), getImport()]).then(async ([{ playlists: old = [], saves = {} }, { returnTo }]) => {
+      await chrome.storage.local.set({ playlists: message.playlists });
+      if (returnTo) chrome.tabs.update(returnTo, { active: true }).catch(() => {});
       setTimeout(() => chrome.tabs.remove(sender.tab.id).catch(() => {}), DONE_PAUSE_MS);
+      const imported = new Set(Object.values(saves).flatMap((s) => s.playlists || []));
+      const before = new Map(old.map((p) => [p.id, p.count]));
+      const ids = message.playlists
+        .filter((p) => imported.has(p.name) && before.get(p.id) !== p.count)
+        .map((p) => p.id);
+      if (ids.length) importPlaylists(ids, false, true);
+      else {
+        // Nothing changed: refreshed tells a popup opened now to show "✓ Refreshed".
+        await setImport({ refreshed: true });
+        setTimeout(async () => (await getImport()).refreshed && setImport({}), REFRESHED_MS);
+      }
+      // The popup closed when the Playlists page came to the front; reopen it
+      // so you see the progress. Chrome refuses when another window has focus.
+      if (returnTo) setTimeout(() => chrome.action.openPopup().catch(() => {}), POPUP_PAUSE_MS);
     });
   }
-
-  // The popup saved a YouTube API key: fetch details for every save that lacks them.
-  if (message.type === "enrich") enrich();
 
   // The invisible embedding page asks for the saves, reports which ones now
   // have a vector, and says when it's done so it can be closed.
@@ -84,10 +110,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 // Imports the playlists with these ids, one by one, in a single tab.
-function importPlaylists(ids, active) {
+function importPlaylists(ids, active, refresh = false) {
   const urls = ids.map((id) => `https://www.youtube.com/playlist?list=${id}`);
   chrome.tabs.create({ url: urls[0], active }, (tab) => {
-    setImport({ tabId: tab.id, all: true, urls, done: 0 });
+    setImport({ tabId: tab.id, all: true, urls, done: 0, refresh });
   });
 }
 
@@ -159,7 +185,7 @@ async function storeSaves(items) {
 }
 
 // The playlist page has no descriptions, so they come from the YouTube Data API,
-// with the key you saved in the popup, or else the extension's own: 50 videos per request, 1 unit each of
+// with the extension's own key, or one saved in the popup by an earlier version: 50 videos per request, 1 unit each of
 // the 10,000 free units a day. Each save gains description, tags, language,
 // published and seconds, and is marked enriched so it is never asked for again.
 // Deleted or private videos come back empty; they are marked enriched too.

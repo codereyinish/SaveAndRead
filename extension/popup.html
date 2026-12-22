@@ -37,8 +37,20 @@
     .option { display: flex; gap: 8px; align-items: center; color: #444; cursor: pointer; }
     #status { margin: 8px 0 0; color: #555; }
     #status:empty { display: none; }
-    #key { flex: 1; padding: 6px 8px; font: inherit; }
     #details, #linkedin-count { color: #444; }
+    /* Refresh shows its own progress: white on black at rest, light blue
+       with a spinning ↻ while it works, green "✓ Refreshed" when done. The
+       blue and green are the palette's, lightened to read on black. */
+    #refresh { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+    #refresh:hover { background: #333; }
+    #refresh .icon { display: inline-block; }
+    #refresh.running { color: #93B4EE; cursor: default; }
+    #refresh.running .icon { animation: spin 1s linear infinite; }
+    #refresh.running .label { animation: pulse 1.4s ease-in-out infinite; }
+    #refresh.done { color: #4ADE80; animation: pop 0.35s ease-out; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 50% { opacity: 0.55; } }
+    @keyframes pop { 0% { transform: scale(0.92); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
   </style>
 </head>
 <body>
@@ -46,7 +58,7 @@
 
   <div class="head">
     <h2>Your playlists</h2>
-    <button id="refresh">↻ Refresh</button>
+    <button id="refresh"><span class="icon">↻</span> <span class="label">Refresh</span></button>
   </div>
   <input id="filter" placeholder="Filter by name">
   <div class="links">
@@ -64,10 +76,6 @@
 
   <div class="head">
     <h2>Video details</h2>
-  </div>
-  <div class="row">
-    <input id="key" type="password" placeholder="Your own YouTube API key (optional)">
-    <button id="save-key" class="primary">Save</button>
   </div>
   <div id="details"></div>
   <div id="linkedin-count"></div>
