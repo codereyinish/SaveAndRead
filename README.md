@@ -49,8 +49,7 @@ meaning, with everything staying on your computer.
 **[Add SaveAndRead to Chrome](https://chromewebstore.google.com/detail/mgpnlckhaekclpbkeecdjfpgoneepndd)**
 from the Chrome Web Store, then pin it from the puzzle icon in the toolbar.
 
-The first search downloads the search model once (~118 MB). For better YouTube
-results, add your own free YouTube Data API key in the popup.
+The first search downloads the search model once (~118 MB).
 
 <details>
 <summary>Install from source</summary>
@@ -76,8 +75,8 @@ A Manifest V3 extension with no server. Everything below runs in the browser.
 (`youtube.js`) and LinkedIn Saved posts page (`linkedin.js`), only on an
 import you start, and hand items to the service worker (`background.js`),
 which stores them in `chrome.storage.local` keyed `source:id`. YouTube saves
-are optionally enriched with descriptions from the YouTube Data API, using
-your own key.
+are enriched with descriptions from the YouTube Data API, using the
+extension's own key.
 Decided in [How do we get the saves?](docs/decisions.md#how-do-we-get-the-saves) and
 [How the LinkedIn import reads posts](docs/decisions.md#how-the-linkedin-import-reads-posts).
 
@@ -117,5 +116,5 @@ Every decision, with the alternatives turned down, is in
 
 Your saves and searches never leave your browser. The only outside
 connections are the one-time model download from Hugging Face, YouTube
-thumbnails, and, if you add a key, the YouTube Data API for video details.
+thumbnails, and the YouTube Data API for video details.
 The full [privacy policy](docs/privacy.md) lists each one.

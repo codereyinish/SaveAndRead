@@ -35,8 +35,14 @@
     │   │   │   └── ✅ no such run in the first rows, a big batch of new videos —
     │   │   │          scroll through everything instead
     │   │   ├── ⏸ notice videos removed from a playlist — needs a full scroll
-    │   │   └── ✅ once a day, the ticked playlists in a background tab —
-    │   │          new videos arrive without opening anything
+    │   │   ├── ✅ once a day, the ticked playlists in a background tab —
+    │   │   │      new videos arrive without opening anything
+    │   │   ├── ❌ ↻ Refresh checks every playlist imported before — one page
+    │   │   │      load each, even for playlists with nothing new
+    │   │   └── ✅ ↻ Refresh checks the imported playlists whose count changed,
+    │   │          the same way — you can't tell which playlist has new videos;
+    │   │          a video added and one removed leave the count unchanged,
+    │   │          and Import selected catches those
     │   ├── ❌ import all playlists blindly — 223 playlists, mostly gym and recipes
     │   ├── ❌ "Watch Later" and "This playlist" buttons — the checklist already
     │   │      lists Watch later and every playlist of yours, so they repeated it
@@ -121,12 +127,15 @@
     │       │   ├── ❌ service account — for servers; there is none
     │       │   ├── ✅ key typed into the popup, kept in chrome.storage.local,
     │       │   │      restricted to the YouTube Data API in the console
-    │       │   ├── ❌ one shared key inside the extension — anyone can read
-    │       │   │      it from the extension's files and use up its quota
-    │       │   ├── ⏸ for a public release: a small relay server (e.g. a
-    │       │   │      Cloudflare Worker) holds one key, so users need none;
-    │       │   │      10,000 free units a day cover ~500,000 videos; video
-    │       │   │      ids pass through it, saves and searches stay local
+    │       │   ├── ✅ for now: one shared key inside the extension, used
+    │       │   │      when the user has none — almost no user sets up a key,
+    │       │   │      and without descriptions search is weak; anyone can read
+    │       │   │      the key and use up its quota, so it is restricted to the
+    │       │   │      YouTube Data API; a user's own key still comes first
+    │       │   ├── ⏸ once there are enough users: a small relay server (e.g. a
+    │       │   │      Cloudflare Worker) holds the key, so it isn't in the
+    │       │   │      extension; 10,000 free units a day cover ~500,000 videos;
+    │       │   │      video ids pass through it, saves and searches stay local
     │       │   ├── ✅ runs when the key is saved and after every import,
     │       │   │      only for saves not yet enriched
     │       │   ├── ✅ deleted or private videos marked enriched too —

@@ -25,7 +25,7 @@ How it works:
 Private by design:
 Search runs on your computer. There is no account, no server and no tracking. The first search downloads the search model once (about 118 MB).
 
-Optional: add your own YouTube API key for better video results. Video IDs are then sent to YouTube to fetch each video's details.
+After a YouTube import, video IDs are sent to YouTube to fetch each video's description, for better results. No key is needed.
 
 SaveAndRead is not affiliated with YouTube or LinkedIn.
 

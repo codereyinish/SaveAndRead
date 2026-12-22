@@ -15,15 +15,11 @@ Your saves, and the numbers the search model computes from them, are stored in y
 
 ## What it connects to, and why
 
-- **YouTube Data API** (`www.googleapis.com`), only if you enter your own YouTube API key: to fetch each saved video's description, publish date and length. The request carries the video ids and your key, nothing else.
+- **YouTube Data API** (`www.googleapis.com`), after you import YouTube saves: to fetch each saved video's description, publish date and length. The request carries the video ids and an API key, nothing else.
 - **Hugging Face** (`huggingface.co`), once: to download the open search model (`multilingual-e5-small`). Your browser then keeps it, and all searching runs on your computer. No saves or searches are sent.
 - **YouTube thumbnails** (`i.ytimg.com`): to show the picture of each video in your search results, as YouTube itself does.
 
 Nothing else leaves your browser. SaveAndRead does not sell, share or transfer your data, and does not use it for anything but your own search.
-
-## Your YouTube API key
-
-If you add one, it is stored in the extension's storage on your computer and is sent only to the YouTube Data API.
 
 ## Questions
 

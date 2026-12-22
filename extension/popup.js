@@ -18,11 +18,46 @@ document.getElementById("stop").addEventListener("click", () => {
   status.className = "error";
 });
 
-// Re-reads your Playlists page. The popup closes while that tab opens;
-// click the icon again once it says it found your playlists.
-document.getElementById("refresh").addEventListener("click", () => {
+// Re-reads your Playlists page and checks the imported playlists whose count
+// changed, all in background tabs, so the popup stays open and shows progress.
+const refresh = document.getElementById("refresh");
+refresh.addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "refresh-playlists" });
 });
+
+// Refresh's progress, shown in the button itself, from the import state
+// background.js keeps in chrome.storage.session. When a Refresh ends, with
+// or without new videos, it reads "✓ Refreshed" for 3 seconds.
+const REFRESHED_MS = 3000;
+let wasRefreshing = false;
+function showRefresh(state = {}) {
+  const icon = refresh.querySelector(".icon");
+  const label = refresh.querySelector(".label");
+  if (state.refresh) {
+    refresh.className = "running";
+    refresh.disabled = true;
+    icon.textContent = "↻";
+    label.textContent = state.urls
+      ? `Finding new videos… ${state.done + 1} of ${state.urls.length}`
+      : "Finding new videos…";
+    wasRefreshing = true;
+  } else if (wasRefreshing || state.refreshed) { // refreshed: reopened after a Refresh with nothing to check
+    refresh.className = "done";
+    icon.textContent = "✓";
+    label.textContent = "Refreshed";
+    wasRefreshing = false;
+    setTimeout(() => {
+      refresh.className = "";
+      refresh.disabled = false;
+      icon.textContent = "↻";
+      label.textContent = "Refresh";
+    }, REFRESHED_MS);
+  }
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "session" && changes.import) showRefresh(changes.import.newValue);
+});
+chrome.storage.session.get("import").then(({ import: state }) => showRefresh(state));
 
 // Your playlists, as last read from YouTube. Ticks are saved the moment
 // you click, so nothing is lost when the popup closes.
@@ -114,29 +149,19 @@ document.getElementById("import").addEventListener("click", () => {
 
 if (playlists.length) update();
 
-// Descriptions come from the YouTube Data API with your own key.
-// Saving the key starts fetching details for every save that lacks them.
-const keyInput = document.getElementById("key");
+// Descriptions come from the YouTube Data API, with the extension's own key.
 const details = document.getElementById("details");
 const linkedinCount = document.getElementById("linkedin-count");
-
-document.getElementById("save-key").addEventListener("click", async () => {
-  await chrome.storage.local.set({ youtubeKey: keyInput.value.trim() });
-  keyInput.value = "";
-  keyInput.placeholder = "Key saved";
-  chrome.runtime.sendMessage({ type: "enrich" });
-});
 
 // "Details: 340 of 1,002 videos", updated live while enrich runs. Only
 // YouTube saves get details fetched, so only they are counted there;
 // LinkedIn saves get their own line, "LinkedIn: 48 posts, 6 links".
 async function showDetails() {
-  const { saves = {}, youtubeKey, enrichError } = await chrome.storage.local.get(["saves", "youtubeKey", "enrichError"]);
+  const { saves = {}, enrichError } = await chrome.storage.local.get(["saves", "enrichError"]);
   const all = Object.values(saves);
   const youtube = all.filter((s) => s.source === "youtube");
   const linkedin = all.filter((s) => s.source === "linkedin");
   const done = youtube.filter((s) => s.enriched).length;
-  if (youtubeKey) keyInput.placeholder = "Key saved";
   details.textContent = enrichError
     ? `Couldn't fetch details: ${enrichError}`
     : `Details: ${done.toLocaleString()} of ${youtube.length.toLocaleString()} videos${done === youtube.length && done ? " ✓" : ""}`;
