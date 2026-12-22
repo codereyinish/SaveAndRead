@@ -121,12 +121,15 @@
     │       │   ├── ❌ service account — for servers; there is none
     │       │   ├── ✅ key typed into the popup, kept in chrome.storage.local,
     │       │   │      restricted to the YouTube Data API in the console
-    │       │   ├── ❌ one shared key inside the extension — anyone can read
-    │       │   │      it from the extension's files and use up its quota
-    │       │   ├── ⏸ for a public release: a small relay server (e.g. a
-    │       │   │      Cloudflare Worker) holds one key, so users need none;
-    │       │   │      10,000 free units a day cover ~500,000 videos; video
-    │       │   │      ids pass through it, saves and searches stay local
+    │       │   ├── ✅ for now: one shared key inside the extension, used
+    │       │   │      when the user has none — almost no user sets up a key,
+    │       │   │      and without descriptions search is weak; anyone can read
+    │       │   │      the key and use up its quota, so it is restricted to the
+    │       │   │      YouTube Data API; a user's own key still comes first
+    │       │   ├── ⏸ once there are enough users: a small relay server (e.g. a
+    │       │   │      Cloudflare Worker) holds the key, so it isn't in the
+    │       │   │      extension; 10,000 free units a day cover ~500,000 videos;
+    │       │   │      video ids pass through it, saves and searches stay local
     │       │   ├── ✅ runs when the key is saved and after every import,
     │       │   │      only for saves not yet enriched
     │       │   ├── ✅ deleted or private videos marked enriched too —

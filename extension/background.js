@@ -159,11 +159,15 @@ async function storeSaves(items) {
 }
 
 // The playlist page has no descriptions, so they come from the YouTube Data API,
-// with the key you saved in the popup: 50 videos per request, 1 unit each of
+// with the key you saved in the popup, or else the extension's own: 50 videos per request, 1 unit each of
 // the 10,000 free units a day. Each save gains description, tags, language,
 // published and seconds, and is marked enriched so it is never asked for again.
 // Deleted or private videos come back empty; they are marked enriched too.
 const VIDEOS_API = "https://www.googleapis.com/youtube/v3/videos";
+// The extension's own key, so details come without the user making one. It
+// is readable in the extension's files, so it is restricted to the YouTube
+// Data API in the console; all users share its 10,000 free units a day.
+const EXTENSION_KEY = "AIzaSyA_J-xnHPAVbB-5oZPV409G8IjbQ-T6z_c";
 const BATCH = 50;
 let enriching = null; // one run at a time; a second call waits for the first
 
@@ -173,8 +177,8 @@ function enrich() {
 }
 
 async function runEnrich() {
-  const { youtubeKey, saves = {} } = await chrome.storage.local.get(["youtubeKey", "saves"]);
-  if (!youtubeKey) return;
+  const { youtubeKey: userKey, saves = {} } = await chrome.storage.local.get(["youtubeKey", "saves"]);
+  const youtubeKey = userKey || EXTENSION_KEY; // a key saved blank is "", which a default would keep
   const ids = Object.values(saves)
     .filter((s) => s.source === "youtube" && !s.enriched)
     .map((s) => s.id);
