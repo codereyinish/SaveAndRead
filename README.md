@@ -11,6 +11,10 @@
   <img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license">
 </p>
 
+<p align="center">
+  <b><a href="https://chromewebstore.google.com/detail/mgpnlckhaekclpbkeecdjfpgoneepndd">Add to Chrome</a></b> · <a href="https://manishbista.com/blog/saveandread/">Read how I built it</a>
+</p>
+
 ## 💡 Why
 
 We doom-scroll LinkedIn and YouTube, find valuable posts and videos, and save
@@ -111,6 +115,17 @@ highlighted only if it outscores its piece (see the end of
 
 Every decision, with the alternatives turned down, is in
 [docs/decisions.md](docs/decisions.md).
+
+## 🧪 What's next
+
+**A reranker.** I tested a second model (ms-marco-MiniLM, 23 MB) that sorts the
+top 50 results again. Out of 75 searches, it found more of the good saves in
+the top 10 for 27, fewer for 5, and the same for 43. It isn't in the extension
+yet. [When should we use reranking?](https://manishbista.com/blog/when-to-use-reranking/)
+
+**Search from Claude.** I'm connecting SaveAndRead to Claude through MCP, so you
+can ask a question and get an answer with links from your own saves. Sign-in
+works, and the search tool is being built.
 
 ## 🔒 Privacy
 
