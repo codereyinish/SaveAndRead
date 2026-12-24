@@ -12,7 +12,9 @@
 </p>
 
 <p align="center">
-  <b><a href="https://chromewebstore.google.com/detail/mgpnlckhaekclpbkeecdjfpgoneepndd">Add to Chrome</a></b> · <a href="https://manishbista.com/blog/saveandread/">Read how I built it</a>
+  <a href="https://chromewebstore.google.com/detail/mgpnlckhaekclpbkeecdjfpgoneepndd"><img src="https://img.shields.io/badge/Add_to_Chrome-2E5AAC?style=for-the-badge&logo=googlechrome&logoColor=white" height="40" alt="Add to Chrome"></a>
+  &nbsp;
+  <a href="https://manishbista.com/blog/saveandread/"><img src="https://img.shields.io/badge/Read_how_I_built_it-15803D?style=for-the-badge&logo=readme&logoColor=white" height="40" alt="Read how I built it"></a>
 </p>
 
 ## 💡 Why
